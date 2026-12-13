@@ -1,0 +1,63 @@
+name: Build and verify experimental module
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: '10.0.100'
+      - name: Test durable journal and localization without Eco simulation
+        run: dotnet run --project tests/SanctuaryCore.Tests/SanctuaryCore.Tests.csproj --configuration Release
+      - name: Restore exact official Eco reference package
+        run: dotnet restore src/SanctuaryCore/SanctuaryCore.csproj --use-lock-file
+      - name: Compile real Eco adapter
+        run: dotnet build src/SanctuaryCore/SanctuaryCore.csproj --configuration Release --no-restore
+      - name: Package only original module and documentation
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import hashlib
+          dist = Path('dist')
+          dist.mkdir(exist_ok=True)
+          dll = Path('src/SanctuaryCore/bin/Release/net10.0/SanctuaryCore.dll')
+          assert dll.is_file(), 'No compiled SanctuaryCore module'
+          archive = dist / 'SanctuaryCore-v0.1.0-alpha.1-Eco14.2.1.zip'
+          with ZipFile(archive, 'w', ZIP_DEFLATED) as z:
+              z.write(dll, 'Mods/SanctuaryCore/SanctuaryCore.dll')
+              for name in ['README.md', 'README.fr.md', 'THIRD_PARTY_NOTICES.md']:
+                  z.write(name, name)
+              for doc in Path('docs').glob('*.md'):
+                  z.write(doc, str(doc))
+          with ZipFile(archive) as z:
+              bundled_dlls = [n for n in z.namelist() if n.lower().endswith('.dll')]
+              assert bundled_dlls == ['Mods/SanctuaryCore/SanctuaryCore.dll'], bundled_dlls
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          (dist / 'SHA256SUMS.txt').write_text(digest + '  ' + archive.name + '\n')
+          PY
+      - name: Retain experimental archive and dependency lock evidence
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SanctuaryCore-experimental-Eco14.2.1
+          path: |
+            dist/*
+            src/SanctuaryCore/packages.lock.json
+          if-no-files-found: error
+          retention-days: 14
