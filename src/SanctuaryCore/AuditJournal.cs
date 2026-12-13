@@ -30,7 +30,14 @@ public sealed class AuditJournal
             byte[] data = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(
                 new AuditEntry(now, actorId, module, action, targetId, outcome)) + "
 ");
-            using var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read);
+            using var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
+            if (stream.Length > 0)
+            {
+                stream.Seek(-1, SeekOrigin.End);
+                bool needsBoundary = stream.ReadByte() != 10;
+                stream.Seek(0, SeekOrigin.End);
+                if (needsBoundary) stream.WriteByte(10);
+            }
             stream.Write(data);
             stream.Flush(flushToDisk: true);
         }
