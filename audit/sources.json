@@ -1,0 +1,32 @@
+[
+  {
+    "name": "EasyServer",
+    "file": "easyserver34-431n.zip",
+    "url": "https://g-6.modapi.io/v1/games/6/mods/6389986/files/8587698/download",
+    "sha256": "5EBB33DFC18C8CEBA6B7553D6BCC8C67859B759C432274B772975D1F25CB9D92"
+  },
+  {
+    "name": "Chronicler",
+    "file": "chronicler_1120-5pbh.zip",
+    "url": "https://g-6.modapi.io/v1/games/6/mods/1142778/files/8065888/download",
+    "sha256": "0C9686D92CF2D9D31C3AC1E1A4D2F908B1D5D8A5297C8F17CC553B6E57E793F6"
+  },
+  {
+    "name": "MightyMooseCore",
+    "file": "mightymoosecore_150-afph.zip",
+    "url": "https://g-6.modapi.io/v1/games/6/mods/3561559/files/8065815/download",
+    "sha256": "1845EF3D57896DC6908DA45C051658B0C38947AAE46B805077EF2F50990C0136"
+  },
+  {
+    "name": "ChatTags",
+    "file": "nid-chattags_2140-2osu.zip",
+    "url": "https://g-6.modapi.io/v1/games/6/mods/1143868/files/8095300/download",
+    "sha256": "A2A4B1DD79337041CE2CE160118FF4D0C437C7FA80367A0271EBBCD702F1185F"
+  },
+  {
+    "name": "DiscordPopup",
+    "file": "discordpopup-cuao.zip",
+    "url": "https://g-6.modapi.io/v1/games/6/mods/5562051/files/7123033/download",
+    "sha256": "8A2BDA17BBDABB00AAAADA3456CC6DF24F2CF2DBEC932159C3AAB5779F36F38B"
+  }
+]
