@@ -1,6 +1,6 @@
 # Matrice des fonctionnalités
 
-État au 13 décembre 2026. Décision fonctionnelle et état technique sont distincts. Aucune fonctionnalité Sanctuary Core n’est implémentée, compilée, testée automatiquement ou validée en jeu. Les lignes ci-dessous restent dans le périmètre même lorsqu’elles sont bloquées.
+État au 13 décembre 2026. Décision fonctionnelle et état technique sont distincts. Un premier périmètre original est implémenté : panneaux natifs accueil/guide/diagnostic/journal et notifications individuelles, avec journal JSONL et textes FR/EN. Compilation et tests distants en cours. Aucun test en jeu effectué. Les autres intégrations ci-dessous ne sont pas livrées. Les lignes ci-dessous restent dans le périmètre même lorsqu’elles sont bloquées.
 
 | Module / fonction | Décision demandée | Réutilisation / validation restante |
 |---|---|---|
@@ -43,3 +43,13 @@
 - Absence de licence identifiable dans les archives : copie, fusion et redistribution non autorisées à ce stade.
 
 Voir [audit des sources](SOURCE_AUDIT.md). Aucun bouton, adaptateur vide ou résultat simulé n’est livré.
+
+## Premier périmètre implémenté
+
+- /sanctuary : panneau natif OpenInfoPanel ; sections home, chronicler, status, journal, langues fr/en. Ce n’est pas encore la navigation administrative complète par onglets.
+- /sanctuarynotice : envoi réel à un joueur connecté, modes info/warning/popup ; aucune émission externe.
+- Rang administrateur natif réévalué côté serveur ; aucune autorisation dérivée de tags/rôles.
+- Journal d’intention et de résultat, identifiants StrangeId, UTC, écriture durable et lecture bornée à 256 Kio/100 résultats.
+- Tests automatisés du stockage réel, de la concurrence, des enregistrements incomplets et de la localisation ; aucune simulation Eco.
+
+État des preuves : voir GitHub Actions et README. Le journal administratif n’est pas un système de sauvegarde ou de paiement.
