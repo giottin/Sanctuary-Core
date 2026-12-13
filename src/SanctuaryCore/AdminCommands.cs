@@ -37,7 +37,7 @@ public static class AdminCommands
             caller.Player.OpenInfoPanel("Sanctuary Core", Plain(content), "SanctuaryCore");
             Journal.Append(caller.StrangeId, "Interface", "panel.open." + section, null, "sent");
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception)
         { Error(caller, "failed", language); }
     }
 
@@ -70,6 +70,31 @@ public static class AdminCommands
         {
             // A delivery followed by a journal failure is ambiguous: do not automatically resend.
             try { Journal.Append(caller.StrangeId, "Notifications", action, target.StrangeId, "uncertain"); }
+            catch (Exception) { }
+            Error(caller, "failed", language);
+        }
+    }
+
+    [ChatCommand("Bascule le vol administratif natif Eco. Langues: fr, en.", ChatAuthorizationLevel.Admin)]
+    public static void SanctuaryFly(User caller, string language = "fr")
+    {
+        if (!Authorized(caller, language)) return;
+        if (!Texts.IsSupported(language)) { Error(caller, "language", "fr"); return; }
+        try
+        {
+            Journal.Append(caller.StrangeId, "Administration", "fly.toggle", caller.StrangeId, "requested");
+            if (!Authorized(caller, language)) return;
+            Eco.Gameplay.Systems.Messaging.Chat.Commands.AdminCommands.Fly(caller);
+            bool enabled = caller.Player.Flying;
+            Journal.Append(caller.StrangeId, "Administration", "fly.toggle", caller.StrangeId,
+                enabled ? "enabled" : "disabled");
+            caller.Player.OkBox(Localizer.DoStr(language == "en" ?
+                (enabled ? "Fly enabled." : "Fly disabled.") :
+                (enabled ? "Vol activé." : "Vol désactivé.")));
+        }
+        catch (Exception)
+        {
+            try { Journal.Append(caller.StrangeId, "Administration", "fly.toggle", caller.StrangeId, "uncertain"); }
             catch (Exception) { }
             Error(caller, "failed", language);
         }
