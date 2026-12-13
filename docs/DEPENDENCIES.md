@@ -35,3 +35,12 @@ Les workflows futurs devront distinguer contrôle documentaire, tests du noyau i
 SQLite.Interop.dll Windows n’est pas une preuve de compatibilité Linux. Vérifier architecture x64/arm64, ABI, runtime .NET, chargement de la bibliothèque native et permissions. Le PostBuild DiscordLink basé sur cmd/xcopy nécessite un remplacement portable. Ne pas retirer MightyMooseCore d’une installation tant que ses autres consommateurs n’ont pas été inventoriés.
 
 Guide : https://forum.play.eco/thread/2217-guide-sqlite-chronicler-on-linux/
+
+## Acquisition officielle débloquée
+
+Le catalogue officiel NuGet et docs.play.eco confirment Eco.ReferenceAssemblies 0.14.2.1-beta-release-1106, propriétaire StrangeLoopGames, net10.0. Ce paquet exact est désormais référencé par SanctuaryCore.csproj, avec PrivateAssets=all. Les workflows épinglent .NET SDK 10.0.100 et les actions GitHub par SHA. Aucun paquet Eco n’est committé ni inclus dans le ZIP (liste blanche de notre seule DLL). Le fichier de verrouillage restauré est conservé comme preuve dans l’artefact CI ; son intégration au dépôt reste à faire.
+
+https://www.nuget.org/packages/Eco.ReferenceAssemblies/0.14.2.1-beta-release-1106
+https://docs.play.eco/api/server/index.html
+
+Le retour utilisateur rapporte les mods de référence fonctionnels sur 14.2 et probablement la bêta 14.3 ; il est distinct de nos tests. Version exacte 14.3 et architecture serveur non identifiées. Compilation sur les références 14.2.1 ne certifie pas 14.3.
