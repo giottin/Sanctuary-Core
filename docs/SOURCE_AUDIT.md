@@ -55,7 +55,7 @@ Le README documente relais de chat, affichages, flux, snippets et rôles selon s
 
 ## Top Serveurs
 
-Le site officiel renvoie vers https://api.top-serveurs.net/documentation. La page n’est pas lisible par l’outil de recherche texte à ce stade. Aucun endpoint, webhook, identifiant stable ou mécanisme de preuve suffisamment vérifié ; module maintenu désactivé. Ne pas confondre Top Serveurs avec VoteServeur ou TopGameServers, services différents.
+Le site officiel renvoie vers https://api.top-serveurs.net/documentation. La documentation dynamique a ensuite été lue dans le navigateur : check-steam, check, check-ip, last, claim-steam et claim-username sont documentés. Les claims concernent une fenêtre de deux heures. Aucun appel authentifié ni versement effectué ; le module reste désactivé jusqu’à validation de l’identité et de la reprise après interruption. Ne pas confondre Top Serveurs avec VoteServeur ou TopGameServers, services différents.
 
 ## Sources consultées
 
@@ -74,4 +74,26 @@ Le site officiel renvoie vers https://api.top-serveurs.net/documentation. La pag
 - https://top-serveurs.net/
 - https://api.top-serveurs.net/documentation
 
-Les pages mod.io renvoient uniquement une exigence JavaScript à l’outil texte : leur contenu fonctionnel et leurs conditions ne sont pas encore audités. Les branches develop sont mobiles et devront être épinglées à des SHA avant toute dépendance de production.
+Les descriptions EasyServer, Chronicler, MightyMooseCore, Chat Tags et Discord Popup ont ensuite été lues dans le navigateur. Les conditions de redistribution restent à établir. Les branches develop sont mobiles et devront être épinglées à des SHA avant toute dépendance de production.
+
+## Complément après lecture des pages dynamiques
+
+### EasyServer
+
+La page mod.io confirme la version 3.4, cible Eco 14.2, auteur Orflash-EcoSim et interface web accessible depuis le menu du jeu. Elle annonce gestion des joueurs et sanctions, objets, propriétés, lois globales, outils Monde, nettoyage, monnaies, messages et sauvegardes. Elle décrit aussi des paramètres généraux à exclure conformément au cahier des charges. Son relais Discord utilise un webhook. Les niveaux owner/super-admin de ce panneau ne sont pas repris comme modèle de permission Sanctuary Core : le rang administrateur natif Eco reste requis. Rien ne démontre une interface native réutilisable telle quelle.
+
+### Chat Tags
+
+La page annonce Eco 13+, dépendance nid-core 1.0.3+ absente du ZIP fourni, configuration Configs/Mods/NidToolbox/ChatTags.json. Création, attribution, révocation, aperçu, couleurs hexadécimales, priorité (0 la plus haute), formatage, infobulles, tags auto-attribuables et OnDuty sont documentés. Les tags Manual et EMGroup sont distincts ; les tags démographiques sont annoncés comme futurs. Les signatures publiées de tag-pri et tag-config présentent des incohérences à résoudre avec le binaire, sans les recopier comme syntaxe garantie. Aucune source C# ni licence de copie identifiée. Auteur visible : nidaren.
+
+### Discord Popup
+
+La page annonce une fenêtre à la première connexion et les commandes /discord (joueur), /senddiscord <user> (administrateur). Le code d’invitation, sans préfixe discord.gg, est configuré dans Configs/DiscordPopup.eco. Installation de la DLL sous Mods, pas UserCode. Version annoncée 1.0, auteur MrJ0sh. Événement précis, clé persistante première connexion et compatibilité V14 restent à vérifier. Aucun lien natif à DiscordLink n’est établi.
+
+### MightyMooseCore : source publique retrouvée
+
+La page officielle pointe https://github.com/MonzUn/MightyMooseCore. L’arbre develop contient les sources Plugin, Storage, Events, EventConverter, Extensions, Features, Logger, Persistance et Message. Aucun fichier LICENSE détecté dans l’arbre consulté ; accès public et déclaration open source ne suffisent pas à établir les droits. Aucune source copiée dans Sanctuary Core.
+
+Les fichiers consultés décrivent un plugin Eco.Moose utilisant IModKitPlugin, IInitializablePlugin, IShutdownablePlugin, IConfigurablePlugin et IGameActionAware ; initialisation et arrêt, conversion des événements et persistance sont séparés. Message.cs montre des appels à User.Msg, Player.OkBoxLoc et Player.OpenInfoPanel, et un envoi par boîte aux lettres. Ce sont des observations de develop, pas une preuve de compilation avec notre SDK cible. Les TODO de SendChatRaw incluent restrictions de salons et joueurs muets : ne pas reprendre ce chemin sans contrôle d’autorisation. Le csproj du cœur cible également net10.0.
+
+DiscordLink develop observé à d762dbd0dea2cb1e89d53193f5e6cfb59dd5d676 ; ce SHA fixe la référence consultée, sans la qualifier de version V14 validée.
