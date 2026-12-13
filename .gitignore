@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+*.dll
+*.pdb
+*.nupkg
+*.zip
+.env
+.env.*
+secrets.json
+Storage/
+dist/
