@@ -84,7 +84,7 @@ La page mod.io confirme la version 3.4, cible Eco 14.2, auteur Orflash-EcoSim et
 
 ### Chat Tags
 
-La page annonce Eco 13+, dépendance nid-core 1.0.3+ absente du ZIP fourni, configuration Configs/Mods/NidToolbox/ChatTags.json. Création, attribution, révocation, aperçu, couleurs hexadécimales, priorité (0 la plus haute), formatage, infobulles, tags auto-attribuables et OnDuty sont documentés. Les tags Manual et EMGroup sont distincts ; les tags démographiques sont annoncés comme futurs. Les signatures publiées de tag-pri et tag-config présentent des incohérences à résoudre avec le binaire, sans les recopier comme syntaxe garantie. Aucune source C# ni licence de copie identifiée. Auteur visible : nidaren.
+La page annonce Eco 13+, dépendance nid-core 1.0.3+ absente du ZIP fourni, configuration Configs/Mods/NidToolbox/ChatTags.json. Création, attribution, révocation, aperçu, couleurs hexadécimales, priorité (0 la plus haute), formatage, infobulles, tags auto-attribuables et OnDuty sont documentés. Les tags Manual et EMGroup sont distincts ; les tags démographiques sont annoncés comme futurs. Les signatures publiées de tag-pri et tag-config présentent des incohérences à résoudre avec le binaire, sans les recopier comme syntaxe garantie. Aucune source C# ni licence de copie identifiée. Auteur visible : nid.
 
 ### Discord Popup
 
@@ -105,3 +105,9 @@ Les intégrations tiers restent bloquées tant que leurs droits et API ne sont p
 Les références de compilation sont acquises via le paquet officiel Eco.ReferenceAssemblies 0.14.2.1-beta-release-1106, .NET 10 ; aucun téléchargement local. Les tests de journalisation portent sur le vrai système de fichiers du runner GitHub, sans simulation du serveur. Le retour utilisateur sur 14.2/14.3 concerne les mods de référence, pas cette nouvelle DLL.
 
 Preuve du premier périmètre, y compris Fly natif : https://github.com/giottin/Sanctuary-Core/actions/runs/49173193095. API Fly(User) et Player.Flying observées dans les docs Eco, compilées contre 14.2.1 ; aucun test en jeu. Les conditions de redistribution des intégrations restent distinctes de la visibilité publique.
+
+## Inspection distante effective des métadonnées
+
+L’outil original tools/SanctuaryCore.Audit et son workflow ont désormais inspecté les cinq archives officielles après concordance avec les empreintes des pièces jointes. Aucun mod exécuté, aucun corps de méthode décompilé ni binaire committé. Résultats : docs/BINARY_AUDIT.md ; preuve https://github.com/giottin/Sanctuary-Core/actions/runs/49174397738 .
+
+Cette preuve complète les limites de l’inspection ZIP initiale : versions, frameworks, références et méthodes annotées de commandes ont été établis. La dépendance binaire Chat Tags est Eco.Nid.Core 2.14.0.0 ; les pages web plus anciennes ne suffisent pas. L’identité de DiscordPopup.dll est OpenLink 1.0.0.0, net8.0. Les quatre autres mods principaux inspectés ciblent net10.0. Schémas, méthodes de sauvegarde, autorisations réelles, événements abonnés et comportement complet restent à auditer et tester. Les métadonnées ne donnent aucun droit de copie.
