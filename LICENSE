@@ -1,0 +1,5 @@
+Licensing status: pending.
+
+No project-wide software license has been assigned at this stage. This file records that status and does not grant rights to any third-party source or binary. Public visibility must not be interpreted as permission to reuse unlicensed reference components.
+
+The repository currently contains original Sanctuary Core implementation and audit documentation. Refer to THIRD_PARTY_NOTICES.md and docs/LICENSE_AUDIT.md for build-only references and the outstanding integration audit. No third-party mod code or proprietary Eco DLL is bundled.
