@@ -28,8 +28,7 @@ public sealed class AuditJournal
             Directory.CreateDirectory(directory);
             string path = Path.Combine(directory, now.ToString("yyyy-MM-dd") + ".jsonl");
             byte[] data = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(
-                new AuditEntry(now, actorId, module, action, targetId, outcome)) + "
-");
+                new AuditEntry(now, actorId, module, action, targetId, outcome)));
             using var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
             if (stream.Length > 0)
             {
@@ -39,6 +38,7 @@ public sealed class AuditJournal
                 if (needsBoundary) stream.WriteByte(10);
             }
             stream.Write(data);
+            stream.WriteByte(10);
             stream.Flush(flushToDisk: true);
         }
     }
