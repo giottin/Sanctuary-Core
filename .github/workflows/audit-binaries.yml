@@ -1,0 +1,28 @@
+name: Inspect reference archive metadata
+on:
+  push:
+    paths: ['tools/SanctuaryCore.Audit/**', 'audit/sources.json', '.github/workflows/audit-binaries.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: '10.0.100'
+      - name: Hash-match official archives and inspect PE metadata only
+        run: dotnet run --project tools/SanctuaryCore.Audit/SanctuaryCore.Audit.csproj --configuration Release -- audit/sources.json audit-output/metadata.json
+      - name: Retain metadata only, never archive binaries
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: SanctuaryCore-reference-metadata
+          path: audit-output/metadata.json
+          if-no-files-found: warn
+          retention-days: 30
