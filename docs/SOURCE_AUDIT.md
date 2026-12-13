@@ -1,6 +1,6 @@
 # Audit des sources — Sanctuary Core
 
-Date : 13 décembre 2026. État : audit initial en cours, aucun mod Sanctuary Core implémenté, compilé ou testé en jeu. Le dépôt est privé. Aucun binaire tiers ni bibliothèque Eco ne doit y être ajouté sans droits vérifiés.
+Date : 13 décembre 2026. État : audit initial en cours, premier périmètre Sanctuary Core original implémenté, compilation distante en cours, aucun test en jeu. Le dépôt est privé. Aucun binaire tiers ni bibliothèque Eco ne doit y être ajouté sans droits vérifiés.
 
 ## Méthode et limites
 
@@ -97,3 +97,9 @@ La page officielle pointe https://github.com/MonzUn/MightyMooseCore. L’arbre d
 Les fichiers consultés décrivent un plugin Eco.Moose utilisant IModKitPlugin, IInitializablePlugin, IShutdownablePlugin, IConfigurablePlugin et IGameActionAware ; initialisation et arrêt, conversion des événements et persistance sont séparés. Message.cs montre des appels à User.Msg, Player.OkBoxLoc et Player.OpenInfoPanel, et un envoi par boîte aux lettres. Ce sont des observations de develop, pas une preuve de compilation avec notre SDK cible. Les TODO de SendChatRaw incluent restrictions de salons et joueurs muets : ne pas reprendre ce chemin sans contrôle d’autorisation. Le csproj du cœur cible également net10.0.
 
 DiscordLink develop observé à d762dbd0dea2cb1e89d53193f5e6cfb59dd5d676 ; ce SHA fixe la référence consultée, sans la qualifier de version V14 validée.
+
+## Périmètre original après audit initial
+
+Les intégrations tiers restent bloquées tant que leurs droits et API ne sont pas établis. Le travail indépendant a commencé sur les API documentées : ChatCommandHandler, ChatCommand avec ChatAuthorizationLevel.Admin, User.StrangeId, Player.IsAdmin, Player.OpenInfoPanel, User.Msg et Player.OkBox. Sources API : docs.play.eco (commandes, User, Player). Le guide Chronicler est un texte original ; il n’exécute pas de recherche. Aucun code tiers lu n’a été transcrit.
+
+Les références de compilation sont acquises via le paquet officiel Eco.ReferenceAssemblies 0.14.2.1-beta-release-1106, .NET 10 ; aucun téléchargement local. Les tests de journalisation portent sur le vrai système de fichiers du runner GitHub, sans simulation du serveur. Le retour utilisateur sur 14.2/14.3 concerne les mods de référence, pas cette nouvelle DLL.
