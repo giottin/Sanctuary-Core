@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Deterministic>true</Deterministic>
+    <Version>0.1.0-alpha.1</Version>
+    <AssemblyName>SanctuaryCore</AssemblyName>
+    <Description>Original Sanctuary administration tools for Eco.</Description>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Eco.ReferenceAssemblies" Version="0.14.2.1-beta-release-1106" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
