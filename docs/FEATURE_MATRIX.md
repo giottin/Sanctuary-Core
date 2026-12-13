@@ -1,0 +1,45 @@
+# Matrice des fonctionnalités
+
+État au 13 décembre 2026. Décision fonctionnelle et état technique sont distincts. Aucune fonctionnalité Sanctuary Core n’est implémentée, compilée, testée automatiquement ou validée en jeu. Les lignes ci-dessous restent dans le périmètre même lorsqu’elles sont bloquées.
+
+| Module / fonction | Décision demandée | Réutilisation / validation restante |
+|---|---|---|
+| Accueil, navigation, joueurs et confirmations | Conserver et adapter | Interface native Eco à établir ; EasyServer décrit un panneau web |
+| Propriétés, recherche, ajout de propriétaire administrateur | Conserver | API native, contrôle serveur, confirmation et audit à vérifier ; aucun transfert automatique |
+| Lois actives et globales | Conserver | Création, modification, activation selon API réelle ; audit obligatoire |
+| Events EasyServer | Supprimer | Remplacer par Chronicler ; éviter doubles enregistrements |
+| Trades, échanges, historiques de fabrication EasyServer | Supprimer | Ne pas supprimer les événements économiques Chronicler |
+| Configuration générale Eco et règles de progression | Supprimer | Aucun éditeur indirect de configuration Eco |
+| Page Outils et page promotionnelle Mods et Plugins | Supprimer | Déplacer seulement les outils explicitement requis |
+| Objets : recherche, propriétaire, position, téléportation | Conserver intégralement si compatible | Sources autorisées et SDK exact nécessaires ; tests réels |
+| Déplacement et récupération de véhicules | Conserver et améliorer | Identité, inventaire, composants, multiblocs et véhicules moddés à tester ; aucune destruction/recréation non vérifiée |
+| Monde : météo, temps, météorite, pollution | Conserver | API à confirmer ; pollution uniquement sur action volontaire ; confirmation des actions sensibles |
+| Nettoyage manuel et automatique des débris | Conserver et améliorer | Exclusions objets joueurs/véhicules/déchets ; estimation et traitement borné à vérifier |
+| Notifications nettoyage avant/après, aperçu et choix affichage | Modifier | Modes réellement supportés par Eco uniquement ; service partagé Messages |
+| Étoiles initiales des nouveaux joueurs | Étudier puis conserver si compatible | Désactivé par défaut ; attribution unique persistante ; aucun effet rétroactif |
+| Monnaies natives et crédits administratifs | Conserver et améliorer | Création sans crédit initial imposé, destinataire stable, persistance et rapprochement après interruption |
+| Messages manuels, automatiques et annonces | Conserver | Modes Eco réels, horaires et destinataires ; service commun |
+| Annonces de redémarrage | Améliorer | Europe/Paris et heure été/hiver ; annonce distincte du redémarrage réel optionnel |
+| Administration : Fly, Invisible, modération, téléportations | Conserver autant que possible | Inventaire complet EasyServer restant ; autorisation native à chaque invocation |
+| Sauvegardes, logs, mods installés | Conserver | Sauvegarde native et cohérence SQLite ; logs bornés et secrets masqués ; aucun effacement automatique |
+| Chronicler événements, commandes, filtres et persistance | Conserver sans réduction | Documentation disponible ; schéma et API réels, droits, Linux et performances à vérifier |
+| Recherches graphiques Chronicler | Étudier / réimplémenter si possible | Aucun résultat simulé ; conserver commandes fonctionnelles si GUI impossible |
+| Guide Chronicler intégré FR/EN | Réimplémenter | Texte original fondé sur les commandes vérifiées ; aucun code tiers requis |
+| MightyMooseCore | Intégrer seulement le nécessaire autorisé | Archive 1.5.0 cible 0.14.0.0 ; droits et conflits transitifs à résoudre |
+| Chat Tags : édition, attribution, couleurs et priorités | Conserver et intégrer | Capacités et dépendance NidToolbox à vérifier ; tag visuel sans permission |
+| DiscordLink : comptes, chat, rôles professions/villes | Conserver et centraliser | AGPL v3 ; révision V14, API et migrations à établir ; pas de permission admin dérivée de Discord |
+| Discord Popup : fenêtres et invitations | Intégrer | DLL seule ; fonctions exactes non établies ; première connexion/fréquence sont des améliorations souhaitées |
+| Infrastructure Discord commune | Réimplémenter / adapter | Un seul propriétaire de connexion/relais ; empêcher boucles et doublons |
+| Votes Top Serveurs et récompenses | Nouveau module désactivé | API officielle, identité, preuve, idempotence et rapprochement monétaire à établir |
+| Permissions, journal administratif, modules, localisation | Infrastructure commune | Séparée de Chronicler ; révocation admin immédiate ; aucun secret dans les logs |
+| Migration et coexistence temporaire | Prévoir | Copies de sécurité, un seul écrivain SQLite, pas de double récompense ni annonce |
+| No More Books | Exclusion absolue | Aucun code, binaire ou changement de gameplay à reprendre |
+
+## Incompatibilités ou risques constatés
+
+- La DLL SQLite native Windows ne constitue pas un support Linux.
+- La branche develop actuelle de DiscordLink cible net10.0 ; aucune compatibilité V14 déduite.
+- Le panneau web décrit par EasyServer ne satisfait pas, à lui seul, l’exigence d’une interface native Eco.
+- Absence de licence identifiable dans les archives : copie, fusion et redistribution non autorisées à ce stade.
+
+Voir [audit des sources](SOURCE_AUDIT.md). Aucun bouton, adaptateur vide ou résultat simulé n’est livré.
