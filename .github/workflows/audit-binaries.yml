@@ -18,6 +18,34 @@ jobs:
           dotnet-version: '10.0.100'
       - name: Hash-match official archives and inspect PE metadata only
         run: dotnet run --project tools/SanctuaryCore.Audit/SanctuaryCore.Audit.csproj --configuration Release -- audit/sources.json audit-output/metadata.json
+      - name: Summarize actual assembly identities and commands
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = Path('audit-output/metadata.json')
+          if not report.exists():
+              raise SystemExit('No metadata report produced')
+          lines = ['# Reference metadata audit', '', 'Metadata only; no mod code was executed.', '']
+          for source in json.loads(report.read_text())['reports']:
+              lines += ['## ' + source['Name'], '', 'Status: ' + source['status'], '']
+              for entry in source.get('entries', []):
+                  if 'name' not in entry:
+                      continue
+                  lines += ['### ' + entry['name'] + ' ' + entry['version'], '',
+                      'References: ' + ', '.join(r['name'] + ' ' + r['version'] for r in entry['references']), '']
+                  framework = [a['value'] for a in entry['attributes'] if a['name'].endswith('TargetFrameworkAttribute')]
+                  lines += ['Target framework: ' + ', '.join(framework), '']
+                  for command in entry['commands']:
+                      lines += ['- ' + command['type'] + '.' + command['method'] + '(' + ', '.join(command['parameters']) + ')']
+                  lines += ['']
+          summary = chr(10).join(lines)
+          print(summary)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              f.write(summary)
+          PY
       - name: Retain metadata only, never archive binaries
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
