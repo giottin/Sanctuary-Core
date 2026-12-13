@@ -44,3 +44,9 @@ https://www.nuget.org/packages/Eco.ReferenceAssemblies/0.14.2.1-beta-release-110
 https://docs.play.eco/api/server/index.html
 
 Le retour utilisateur rapporte les mods de référence fonctionnels sur 14.2 et probablement la bêta 14.3 ; il est distinct de nos tests. Version exacte 14.3 et architecture serveur non identifiées. Compilation sur les références 14.2.1 ne certifie pas 14.3.
+
+## Métadonnées vérifiées sur les ZIP exacts
+
+Voir BINARY_AUDIT.md et le run https://github.com/giottin/Sanctuary-Core/actions/runs/49174397738 . EasyServer 3.4.0.0, Chronicler 1.12.0.0, MightyMooseCore 1.5.0.0 et Chat Tags 2.14.0.0 ciblent réellement .NET 10. DiscordPopup.dll porte l’identité OpenLink 1.0.0.0 et cible .NET 8. Chat Tags référence Eco.Nid.Core 2.14.0.0 (absent), Newtonsoft.Json 13.0.0.0 et PropertyChanged 3.4.2.0. SQLite est 1.0.114.0 ; Nito Coordination/Tasks 5.1.2.0, Deque 1.1.1.0, Disposables 2.2.1.0. Ces versions d’assemblages ne sont pas toutes les versions de paquets NuGet.
+
+La compilation originale avec le vol et les seize contrôles a réussi sous Linux/Windows : https://github.com/giottin/Sanctuary-Core/actions/runs/49173193095 . CA1416 reste signalé ; compatibilité serveur Linux et bêta 14.3 non certifiées.
