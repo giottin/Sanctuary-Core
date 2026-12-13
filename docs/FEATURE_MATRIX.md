@@ -1,6 +1,6 @@
 # Matrice des fonctionnalités
 
-État au 13 décembre 2026. Décision fonctionnelle et état technique sont distincts. Un premier périmètre original est implémenté : panneaux natifs accueil/guide/diagnostic/journal et notifications individuelles, avec journal JSONL et textes FR/EN. Compilation et tests distants en cours. Aucun test en jeu effectué. Les autres intégrations ci-dessous ne sont pas livrées. Les lignes ci-dessous restent dans le périmètre même lorsqu’elles sont bloquées.
+État au 13 décembre 2026. Décision fonctionnelle et état technique sont distincts. Un premier périmètre original est implémenté : panneaux natifs accueil/guide/diagnostic/journal et notifications individuelles, avec journal JSONL et textes FR/EN. Compilation Linux/Windows et seize contrôles de stockage/localisation réussis. Aucun test en jeu effectué. Les autres intégrations ci-dessous ne sont pas livrées. Les lignes ci-dessous restent dans le périmètre même lorsqu’elles sont bloquées.
 
 | Module / fonction | Décision demandée | Réutilisation / validation restante |
 |---|---|---|
@@ -53,3 +53,5 @@ Voir [audit des sources](SOURCE_AUDIT.md). Aucun bouton, adaptateur vide ou rés
 - Tests automatisés du stockage réel, de la concurrence, des enregistrements incomplets et de la localisation ; aucune simulation Eco.
 
 État des preuves : voir GitHub Actions et README. Le journal administratif n’est pas un système de sauvegarde ou de paiement.
+
+Le vol natif /sanctuaryfly est implémenté et compilé ; invisibilité et autres outils Administration restent à intégrer. Preuve : https://github.com/giottin/Sanctuary-Core/actions/runs/49173193095. Aucun test de permissions ou d’action Eco n’a été exécuté dans un vrai serveur.
