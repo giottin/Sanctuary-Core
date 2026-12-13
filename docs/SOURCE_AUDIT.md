@@ -1,6 +1,6 @@
 # Audit des sources — Sanctuary Core
 
-Date : 13 décembre 2026. État : audit initial en cours, premier périmètre Sanctuary Core original implémenté, compilation distante en cours, aucun test en jeu. Le dépôt est privé. Aucun binaire tiers ni bibliothèque Eco ne doit y être ajouté sans droits vérifiés.
+Date : 13 décembre 2026. État : audit initial en cours, premier périmètre Sanctuary Core original implémenté, compilation distante réussie et seize contrôles automatisés passés, aucun test en jeu. Le dépôt a été initialisé privé puis rendu public à la demande du propriétaire. Aucun binaire tiers ni bibliothèque Eco ne doit y être ajouté sans droits vérifiés.
 
 ## Méthode et limites
 
@@ -103,3 +103,5 @@ DiscordLink develop observé à d762dbd0dea2cb1e89d53193f5e6cfb59dd5d676 ; ce SH
 Les intégrations tiers restent bloquées tant que leurs droits et API ne sont pas établis. Le travail indépendant a commencé sur les API documentées : ChatCommandHandler, ChatCommand avec ChatAuthorizationLevel.Admin, User.StrangeId, Player.IsAdmin, Player.OpenInfoPanel, User.Msg et Player.OkBox. Sources API : docs.play.eco (commandes, User, Player). Le guide Chronicler est un texte original ; il n’exécute pas de recherche. Aucun code tiers lu n’a été transcrit.
 
 Les références de compilation sont acquises via le paquet officiel Eco.ReferenceAssemblies 0.14.2.1-beta-release-1106, .NET 10 ; aucun téléchargement local. Les tests de journalisation portent sur le vrai système de fichiers du runner GitHub, sans simulation du serveur. Le retour utilisateur sur 14.2/14.3 concerne les mods de référence, pas cette nouvelle DLL.
+
+Preuve du premier périmètre, y compris Fly natif : https://github.com/giottin/Sanctuary-Core/actions/runs/49173193095. API Fly(User) et Player.Flying observées dans les docs Eco, compilées contre 14.2.1 ; aucun test en jeu. Les conditions de redistribution des intégrations restent distinctes de la visibilité publique.
