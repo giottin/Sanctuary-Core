@@ -10,7 +10,7 @@ Audit initial du 13 décembre 2026. Aucune autorisation de fusion ou redistribut
 | NidToolbox Chat Tags | DLL seule | Aucun droit de copie établi ; identifier cœur requis et licences |
 | Discord Popup | DLL seule | Aucun droit de copie établi ; demander une autorisation ou étudier une réimplémentation indépendante |
 | DiscordLink | LICENSE.txt officiel contient GNU AGPL version 3 | Réutilisation envisageable sous ses conditions, après examen de la combinaison et des éventuelles mentions par fichier |
-| Eco SDK / serveur | Références propriétaires requises ; aucun paquet officiel obtenu | Ne pas committer ni redistribuer les DLL Eco ; vérifier conditions de compilation distante |
+| Eco SDK / serveur | Compilation distante validée avec Eco.ReferenceAssemblies 0.14.2.1-beta-release-1106 | Références de compilation uniquement ; ne pas committer ni redistribuer les DLL Eco |
 | SQLite et Nito | Noms de DLL observés ; provenance/version/licences non encore rapprochées | Ne pas embarquer avant inventaire précis et notices |
 | No More Books | Exclu par le cahier des charges | Aucune inspection supplémentaire ni intégration |
 
@@ -28,4 +28,9 @@ Source licence DiscordLink : https://github.com/Eco-DiscordLink/EcoDiscordPlugin
 
 ## État de publication
 
-Aucun binaire tiers, source dérivée ou bibliothèque Eco dans le dépôt. Aucune version publiée. La publication open source et le choix final de licence restent bloqués par l’audit. Les auteurs de référence identifiés dans DiscordLink.csproj sont MonzUn, R3sist3nt et Spoffy ; les attributions des autres mods restent à vérifier auprès des sources officielles.
+Aucun binaire tiers, source dérivée ou bibliothèque Eco dans le dépôt. Une alpha de code original a été publiée ; elle ne contient pas les modules tiers et ne satisfait pas encore l’installation unique complète. La fusion des composants tiers et le choix final de licence restent bloqués par les droits non établis. Les auteurs de référence identifiés dans DiscordLink.csproj sont MonzUn, R3sist3nt et Spoffy ; les attributions des autres mods restent à vérifier auprès des sources officielles.
+
+
+## Correction de la cible d’intégration
+
+La cible est une seule SanctuaryCore.dll contenant tous les modules retenus, sans installation distincte de Chronicler ou MightyMooseCore. Cette exigence ne donne pas les sources ou les droits manquants. Le [profil public de l’auteur](https://se.linkedin.com/in/daniel-bengtsson-2ba49498) décrit Eco Chronicler comme un projet à code fermé. Aucun source Chronicler ni droit de modification/fusion/redistribution n’a été obtenu. Une alternative indépendante doit atteindre la totalité du périmètre fonctionnel retenu ; un journal générique réduit ne constitue pas un remplacement.
