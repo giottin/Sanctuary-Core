@@ -1,0 +1,1518 @@
+﻿using DSharpPlus;
+using DSharpPlus.Commands.Processors.SlashCommands.ArgumentModifiers;
+using DSharpPlus.Entities;
+using Eco.Core.Utils;
+using Eco.Gameplay.Civics;
+using Eco.Gameplay.Civics.Demographics;
+using Eco.Gameplay.Civics.Elections;
+using Eco.Gameplay.Civics.Laws;
+using Eco.Gameplay.Civics.Titles;
+using Eco.Gameplay.Components;
+using Eco.Gameplay.Components.Store;
+using Eco.Gameplay.Disasters;
+using Eco.Gameplay.Economy;
+using Eco.Gameplay.Economy.Reputation;
+using Eco.Gameplay.Economy.WorkParties;
+using Eco.Gameplay.GameActions;
+using Eco.Gameplay.Items;
+using Eco.Gameplay.Objects;
+using Eco.Gameplay.Players;
+using Eco.Gameplay.Property;
+using Eco.Gameplay.Settlements;
+using Eco.Gameplay.Skills;
+using Eco.Gameplay.Systems.Exhaustion;
+using Eco.Moose.Data;
+using Eco.Moose.Extensions;
+using Eco.Moose.Features;
+using Eco.Moose.Utils.Lookups;
+using Eco.Plugins.DiscordLink.Extensions;
+using Eco.Plugins.Networking;
+using Eco.Shared;
+using Eco.Shared.Items;
+using Eco.Shared.Networking;
+using Eco.Shared.Time;
+using Eco.Shared.Utils;
+using Eco.Simulation.Types;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+using static Eco.Moose.Data.CommandData;
+using static Eco.Moose.Data.Enums;
+using static Eco.Shared.Mathf; // Avoiding collisions with system mathf
+
+using Constants = Eco.Moose.Data.Constants;
+using Text = Eco.Shared.Utils.Text;
+
+namespace Eco.Plugins.DiscordLink.Utilities
+{
+    public static class MessageBuilder
+    {
+        #pragma warning disable format
+        [Flags]
+        public enum ServerInfoComponentFlag
+        {
+            Name                        = 1 << 0,
+            Description                 = 1 << 1,
+            Logo                        = 1 << 2,
+            ConnectionInfo              = 1 << 3,
+            WebServerAddress            = 1 << 4,
+            PlayerCount                 = 1 << 5,
+            PlayerList                  = 1 << 6,
+            PlayerListLoginTime         = 1 << 7,
+            PlayerListExhaustionTime    = 1 << 8,
+            ExhaustionResetTimeLeft     = 1 << 9,
+            ExhaustedPlayerCount        = 1 << 10,
+            IngameTime                  = 1 << 11,
+            MeteorTimeRemaining         = 1 << 12,
+            ServerTime                  = 1 << 13,
+            ActiveElectionCount         = 1 << 14,
+            ActiveElectionList          = 1 << 15,
+            LawCount                    = 1 << 16,
+            LawList                     = 1 << 17,
+            ActiveSettlementCount       = 1 << 18,
+            ActiveSettlementList        = 1 << 19,
+            All                         = ~0
+        }
+
+        [Flags]
+        public enum PlayerReportComponentFlag
+        {
+            [ChoiceDisplayName("Online")]          OnlineStatus    = 1 << 0,
+            [ChoiceDisplayName("Playtime")]        PlayTime        = 1 << 1,
+            [ChoiceDisplayName("Exhaustion")]      Exhaustion      = 1 << 2,
+            [ChoiceDisplayName("Permissions")]     Permissions     = 1 << 3,
+            [ChoiceDisplayName("Access")]          AccessLists     = 1 << 4,
+            [ChoiceDisplayName("Discord")]         DiscordInfo     = 1 << 5,
+            [ChoiceDisplayName("Reputation")]      Reputation      = 1 << 6,
+            [ChoiceDisplayName("Experience")]      Experience      = 1 << 7,
+            [ChoiceDisplayName("Skills")]          Skills          = 1 << 8,
+            [ChoiceDisplayName("Demographics")]    Demographics    = 1 << 9,
+            [ChoiceDisplayName("Titles")]          Titles          = 1 << 10,
+            [ChoiceDisplayName("Properties")]      Properties      = 1 << 11,
+            [ChoiceDisplayName("All")]             All             = ~0
+        }
+
+        [Flags]
+        public enum PermissionReportComponentFlag
+        {
+            Intents             = 1 << 0,
+            ServerPermissions   = 1 << 1,
+            ChannelPermissions  = 1 << 2,
+            All                 = ~0
+        }
+        #pragma warning restore format
+
+        private class StoreOffer
+        {
+            public StoreOffer(string title, string description, Currency currency, bool buying)
+            {
+                this.Title = title;
+                this.Description = description;
+                this.Currency = currency;
+                this.Buying = buying;
+            }
+
+            public string Title { get; private set; }
+            public string Description { get; private set; }
+            public Currency Currency { get; private set; }
+            public bool Buying { get; private set; }
+        }
+
+
+        public static class Shared
+        {
+            public static object Items { get; internal set; }
+
+            public static string GetVersionMessage()
+            {
+                Version? modIOVersion = DiscordLink.Obj.ModIoVersion;
+                string modIOVersionDesc = modIOVersion != null ? $"Latest version: {modIOVersion.ToString(3)}" : "Latest version: Unknown";
+
+                Version installedVersion = DiscordLink.Obj.InstalledVersion;
+                string installedVersionDesc = $"Installed version: {installedVersion.ToString(3)}";
+
+                if (modIOVersion == null)
+                    modIOVersionDesc = Text.Color(Color.Red, modIOVersionDesc);
+
+                if (modIOVersion != null && modIOVersion > installedVersion)
+                    installedVersionDesc = Text.Color(Color.Red, installedVersionDesc);
+
+                return $"{modIOVersionDesc}\n{installedVersionDesc}";
+            }
+
+            public static string GetAboutMessage()
+            {
+                return $"This server is running the DiscordLink plugin version {DiscordLink.Obj.InstalledVersion.ToString(3)}." +
+                    "\nIt connects the game server to a Discord bot in order to perform seamless communication between Eco and Discord." +
+                    "\nThis enables you to chat with players who are currently not online in Eco, but are available on Discord." +
+                    "\nDiscordLink can also be used to display information about the Eco server in Discord, such as who is online and what items are available on the market." +
+                    "\n\nFor more information, visit \"www.github.com/Eco-DiscordLink/EcoDiscordPlugin\".";
+            }
+
+            public static string GetLinkAccountInfoMessage()
+            {
+                return "By linking Eco to your Discord account on this server, you can enable the following features:" +
+                    $"\n* Trade Watchers - Get trade information about your store or market items directly to your DMs!" +
+                    "\n* Discord election voting - Vote in elections directly via Discord." +
+                    "\n* DiscordLinked Role and roles matching your demographics and specializations." +
+                    "\n" +
+                    "\n**Link instructions**" +
+                    $"\n1. Use `/DL LinkAccount <UserName>` in Eco. The username is your Discord account name (not nickname). Example: `/DL LinkAccount Monzun`" +
+                    "\n2. If your account could be found on the Discord server, the bot will send you a DM." +
+                    "\n3. Click the approve button on the message to verify that you are the owner of both the Eco and Discord account." +
+                    "\n4. Your account is now linked!" +
+                    "\n" +
+                    "\n**Unlinking**" +
+                    $"\nIf you no longer wish to have your account linked, you can use the `/DL UnlinkAccount`. command." +
+                    "\n" +
+                    "\n**Additional Information**" +
+                    "\n* Your account link is only valid for one combination of Eco and Discord servers. If you join a new server, you will need to link your account on that server as well." +
+                    "\n* Your account link remains active over world resets. It is only removed if you use the `/DL UnlinkAccount` command or if the server host deletes the persistent storage data.";
+            }
+
+            public static async Task<string> GetDisplayStringAsync(bool verbose)
+            {
+                DiscordLink plugin = DiscordLink.Obj;
+                DiscordClient client = plugin.Client;
+                StringBuilder builder = new StringBuilder();
+                builder.AppendLine($"DiscordLink {plugin.InstalledVersion.ToString(3)}");
+                if (verbose)
+                {
+                    builder.AppendLine($"Server Name: {MessageUtils.FirstNonEmptyString(DiscordLinkConfig.ServerName, NetworkManager.Config.Name.StripTags(), "[Server Title Missing]")}");
+                    builder.AppendLine($"Server Version: {EcoVersion.VersionNumber}");
+                    if (client.ConnectionStatus == DiscordClient.ConnectionState.Connected)
+                        builder.AppendLine($"D# Version: {client.DSharpVersion}");
+                }
+                builder.AppendLine($"Plugin Status: {plugin.GetStatus()}");
+                builder.AppendLine($"Discord Client Status: {client.Status}");
+                if (client.LastConnectionError != DiscordClient.ConnectionError.None)
+                    builder.AppendLine($"Discord Client Error: {client.LastConnectionError}");
+
+                TimeSpan elapssedTime = DateTime.Now.Subtract(plugin.InitTime);
+                if (verbose)
+                    builder.AppendLine($"Start Time: {plugin.InitTime:yyyy-MM-dd HH:mm}");
+                builder.AppendLine($"Running Time: {(int)elapssedTime.TotalDays}:{elapssedTime.Hours}:{elapssedTime.Minutes}");
+
+                if (client.ConnectionStatus != DiscordClient.ConnectionState.Connected)
+                    return builder.ToString();
+
+                if (verbose)
+                    builder.AppendLine($"Connection Time: {client.LastConnectionTime:yyyy-MM-dd HH:mm}");
+
+                builder.AppendLine();
+                builder.AppendLine("--- User Data ---");
+                builder.AppendLine($"Linked users: {DLStorage.PersistentData.LinkedUsers.Count}");
+                builder.AppendLine($"Opt-in users: {DLStorage.PersistentData.OptedInUsers.Count}");
+                builder.AppendLine($"Opt-out users: {DLStorage.PersistentData.OptedOutUsers.Count}");
+                builder.AppendLine();
+                builder.AppendLine("--- Modules ---");
+
+                string moduleDisplayText = plugin.Modules.Select(async module => await module.GetDisplayText(string.Empty, verbose)).Select(task => task.Result).DoubleNewlineList();
+                builder.AppendLine(moduleDisplayText);
+
+                if (verbose)
+                {
+                    builder.AppendLine();
+                    builder.AppendLine("--- Configuration ---");
+                    builder.AppendLine($"Bot Name: {client.BotName}");
+                }
+                return builder.ToString();
+            }
+
+            public static string GetServerConfigVerificationReport()
+            {
+                StringBuilder builder = new StringBuilder();
+                if (DiscordLink.Obj.Client.ConnectionStatus != DiscordClient.ConnectionState.Connected)
+                {
+                    builder.AppendLine("[Discord Client not connected - Parts of the config was not possible to verify]");
+                }
+
+                // Guild
+                if (DiscordLinkConfig.DiscordServerId == 0)
+                {
+                    builder.AppendLine("- Discord server ID not configured.");
+                }
+
+                // Bot Token
+                if (string.IsNullOrWhiteSpace(DiscordLinkConfig.BotToken))
+                {
+                    builder.AppendLine("- Bot token not configured. See Github page for install instructions.");
+                }
+
+                // Invite message
+                if (!string.IsNullOrWhiteSpace(DiscordLinkConfig.InviteMessage) && !DiscordLinkConfig.InviteMessage.ContainsCaseInsensitive(DLConstants.INVITE_COMMAND_TOKEN))
+                {
+                    builder.AppendLine($"- Invite message does not contain the invite link token {DLConstants.INVITE_COMMAND_TOKEN}.");
+                }
+
+                // WebServerURL
+                if (string.IsNullOrWhiteSpace(NetworkManager.Config.WebServerUrl))
+                {
+                    builder.AppendLine($"- Network Config WebServerURL field not configured - Some features (such as layer images) will not be available.");
+                }
+
+                if (DiscordLink.Obj.Client.ConnectionStatus == DiscordClient.ConnectionState.Connected)
+                {
+                    if (DiscordLink.Obj.Client.IsConnected && DiscordLinkConfig.ChannelLinks(verifiedLinksOnly: false).Any())
+                    {
+                        foreach (ChannelLink link in DiscordLinkConfig.ChannelLinks(verifiedLinksOnly: false))
+                        {
+                            if (!link.IsValid())
+                                builder.AppendLine($"- Channel Link verification failed for \"{link}\".");
+                        }
+                    }
+                }
+
+                if (builder.Length == 0)
+                {
+                    builder.AppendLine("Verification Successful!");
+                }
+
+                return builder.ToString().TrimEnd();
+            }
+
+            public static string GetPermissionsReport(PermissionReportComponentFlag flag)
+            {
+                if (flag == 0)
+                    return "Permission Check Failed";
+
+                DiscordClient client = DiscordLink.Obj.Client;
+                StringBuilder builder = new StringBuilder();
+                if (flag.HasFlag(PermissionReportComponentFlag.Intents))
+                {
+                    foreach (DiscordIntents intent in DLConstants.REQUESTED_INTENTS)
+                    {
+                        if (!client.BotHasIntent(intent))
+                        {
+                            builder.AppendLine($"- Missing Intent \"{Enum.GetName(intent)}\".");
+                        }
+                    }
+                }
+
+                if (flag.HasFlag(PermissionReportComponentFlag.ServerPermissions))
+                {
+                    foreach (DiscordPermission permission in DLConstants.REQUESTED_GUILD_PERMISSIONS)
+                    {
+                        if (!client.BotHasPermission(permission))
+                        {
+                            builder.AppendLine($"- Missing Server Permission \"{Enum.GetName(permission)}\".");
+                        }
+                    }
+                }
+
+                if (flag.HasFlag(PermissionReportComponentFlag.ChannelPermissions))
+                {
+                    foreach (ChannelLink link in DiscordLinkConfig.ChannelLinks().GroupBy(link => link.Channel.Id).Select(group => group.First())) // Only perform the check once per link
+                    {
+                        foreach (DiscordPermission permission in DLConstants.REQUESTED_CHANNEL_PERMISSIONS)
+                        {
+                            if (!client.ChannelHasPermission(link.Channel, permission))
+                            {
+                                builder.AppendLine($"- Missing Channel Permission \"{permission}\" in channel \"{link.Channel.Name}\".");
+                                if (client.BotHasPermission(permission))
+                                {
+                                    builder.AppendLine($"  ^ This is only related to the Channel's settings inside your Discord Server and not the DiscordLink configuration.");
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (builder.Length == 0)
+                {
+                    builder.AppendLine("Verification Successful!");
+                }
+
+                return builder.ToString().TrimEnd();
+            }
+
+            public static string GetPermissionsReportForChannel(DiscordChannel channel)
+            {
+                StringBuilder builder = new StringBuilder();
+                foreach (DiscordPermission permission in DLConstants.REQUESTED_CHANNEL_PERMISSIONS)
+                {
+                    if (!DiscordLink.Obj.Client.ChannelHasPermission(channel, permission))
+                    {
+                        builder.AppendLine($"- Missing Channel Permission \"{permission}\".");
+                    }
+                }
+
+                if (builder.Length == 0)
+                {
+                    builder.AppendLine("Permission Check Passed!");
+                }
+
+                return builder.ToString().TrimEnd();
+            }
+
+            public static string GetChannelLinkList()
+            {
+                StringBuilder builder = new StringBuilder();
+                foreach (ChannelLink link in DiscordLinkConfig.ChannelLinks(verifiedLinksOnly: false))
+                {
+                    builder.Append(link.ToString());
+                    if (!link.IsValid())
+                        builder.Append(" (Unverified)");
+                    builder.AppendLine();
+                }
+
+                if (builder.Length == 0)
+                {
+                    builder.AppendLine("No channel links found in configuration");
+                }
+                return builder.ToString().TrimEnd();
+            }
+
+            public static string GetPlayerCount()
+            {
+                return $"{Lookups.NumOnlinePlayers}/{Lookups.NumTotalPlayers}";
+            }
+
+            public static string GetOnlinePlayerList()
+            {
+                string playerList = string.Join("\n", Lookups.OnlineUsersAlphabetical.Select(user => user.GetTagStrippedName()));
+                if (string.IsNullOrEmpty(playerList))
+                    playerList = "-- No players online --";
+
+                return playerList;
+            }
+
+            public static void GetActiveElectionsList(out string electionList, out string settlementList, out string VoteAndtimeRemainingList)
+            {
+                electionList = string.Empty;
+                settlementList = string.Empty;
+                VoteAndtimeRemainingList = string.Empty;
+                foreach (Election election in Lookups.ActiveElections.OrderByDescending(election => election.Settlement.CachedData.CultureRecursiveTotal))
+                {
+                    electionList += $"{election.Name.StripTags()}\n";
+                    settlementList += election.Settlement != null ? $"{election.Settlement.Name.StripTags()}\n" : "None";
+                    VoteAndtimeRemainingList += $"{election.TotalVotes} | {TimeFormatter.FormatSpan(election.TimeLeft)}\n";
+                }
+            }
+
+            public static void GetActiveLawsList(out string lawList, out string settlementList, out string creatorList)
+            {
+                lawList = string.Empty;
+                settlementList = string.Empty;
+                creatorList = string.Empty;
+                foreach (Law law in Lookups.ActiveLaws.OrderByDescending(law => law.Settlement.CachedData.CultureRecursiveTotal))
+                {
+                    lawList += $"{law.Name.StripTags()}\n";
+                    settlementList += law.Settlement != null ? $"{law.Settlement.Name.StripTags()}\n" : "None";
+                    creatorList += law.Creator != null ? $"{law.Creator.GetTagStrippedName()}\n" : "Unknown\n";
+                }
+            }
+
+            public static void GetActiveSettlementsList(out string settlementList, out string activeCitizenCountAndInfluenceList, out string leaderList)
+            {
+                settlementList = string.Empty;
+                activeCitizenCountAndInfluenceList = string.Empty;
+                leaderList = string.Empty;
+                foreach (Settlement settlement in Lookups.ActiveSettlements.OrderByDescending(settlement => settlement.CachedData.CultureRecursiveTotal))
+                {
+                    settlementList += $"{settlement.Name.StripTags()}\n";
+                    activeCitizenCountAndInfluenceList += $"{settlement.Citizens.Count(user => user.IsActive)} | {settlement.CachedData.CultureRecursiveTotal.ToString("0")}\n";
+                    leaderList += settlement.Leader != null && settlement.Leader.Occupied ? $"{settlement.Leader.UserSet.First().GetTagStrippedName()}\n" : "None\n";
+                }
+            }
+
+            public static string GetPlayerSessionTimeList()
+            {
+                return string.Join("\n", Lookups.OnlineUsersAlphabetical.Select(user => GetTimeDescription(user.GetSecondsSinceLogin(), TimespanStringComponent.Day | TimespanStringComponent.Hour | TimespanStringComponent.Minute, TimespanStringComponent.Hour | TimespanStringComponent.Minute)));
+            }
+
+            public static string GetPlayerExhaustionTimeList()
+            {
+                return string.Join("\n", Lookups.OnlineUsersAlphabetical.Select(user => (user.ExhaustionMonitor?.IsExhausted ?? false) ? "Exhausted" : GetTimeDescription(user.GetSecondsLeftUntilExhaustion(), TimespanStringComponent.Day | TimespanStringComponent.Hour | TimespanStringComponent.Minute, TimespanStringComponent.Hour | TimespanStringComponent.Minute)));
+            }
+
+            [Flags]
+            public enum TimespanStringComponent
+            {
+                None = 0,
+                Day = 1 << 0,
+                Hour = 1 << 1,
+                Minute = 1 << 2,
+                Second = 1 << 3,
+            }
+
+            public static string GetGameTimeStamp()
+            {
+                double seconds = Simulation.Time.WorldTime.Seconds;
+                return $"{((int)TimeUtil.SecondsToHours(seconds) % 24).ToString("00")}" +
+                    $":{((int)(TimeUtil.SecondsToMinutes(seconds) % 60)).ToString("00")}" +
+                    $":{((int)seconds % 60).ToString("00")}";
+            }
+
+            public static string GetServerTimeStamp()
+            {
+                return DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+            }
+
+            public static string GetYesNo(bool flag)
+            {
+                return flag ? "Yes" : "No";
+            }
+
+            public static string GetTimeDescription(double seconds, TimespanStringComponent includeComponents = (TimespanStringComponent)~0, TimespanStringComponent includeZeroValues = TimespanStringComponent.None, bool annotate = false)
+            {
+                StringBuilder builder = new StringBuilder();
+                if ((includeComponents & TimespanStringComponent.Day) != 0)
+                {
+                    int daysCount = (int)TimeUtil.SecondsToDays(seconds);
+                    if (((includeZeroValues & TimespanStringComponent.Day) != 0) || daysCount > 0)
+                    {
+                        if (annotate)
+                            builder.Append(daysCount.ToString() + "D ");
+                        else
+                            builder.Append(daysCount.ToString("00"));
+                    }
+                }
+
+                if ((includeComponents & TimespanStringComponent.Hour) != 0)
+                {
+                    int hoursCount = (int)TimeUtil.SecondsToHours(seconds) % 24;
+                    if (((includeZeroValues & TimespanStringComponent.Hour) != 0) || hoursCount > 0)
+                    {
+                        if (!annotate && builder.Length != 0)
+                            builder.Append(":");
+                        if (annotate)
+                            builder.Append(hoursCount.ToString() + "H ");
+                        else
+                            builder.Append(hoursCount.ToString("00"));
+                    }
+                }
+
+                if ((includeComponents & TimespanStringComponent.Minute) != 0)
+                {
+                    int minutesCount = (int)TimeUtil.SecondsToMinutes(seconds) % 60;
+                    if (((includeZeroValues & TimespanStringComponent.Minute) != 0) || minutesCount > 0)
+                    {
+                        if (!annotate && builder.Length != 0)
+                            builder.Append(":");
+                        if (annotate)
+                            builder.Append(minutesCount.ToString() + "M ");
+                        else
+                            builder.Append(minutesCount.ToString("00"));
+                    }
+                }
+
+                if ((includeComponents & TimespanStringComponent.Second) != 0)
+                {
+                    int secondsCount = (int)seconds % 60;
+                    if (((includeZeroValues & TimespanStringComponent.Second) != 0) || secondsCount > 0)
+                    {
+                        if (!annotate && builder.Length != 0)
+                            builder.Append(":");
+                        if (annotate)
+                            builder.Append(secondsCount.ToString() + "S ");
+                        else
+                            builder.Append(secondsCount.ToString("00"));
+                    }
+                }
+                return builder.ToString().Trim();
+            }
+        }
+
+        public static class Discord
+        {
+            public static string GetActivityString()
+            {
+                int onlinePlayers = Lookups.NumOnlinePlayers;
+                string activityString;
+                if (onlinePlayers > 0)
+                {
+                    string playerDesc = onlinePlayers == 1 ? "player" : "players";
+                    activityString = $"Watching {onlinePlayers} {playerDesc} play Eco";
+                }
+                else
+                {
+                    int randomNumber = new Random().Next(2);
+                    if (randomNumber == 0)
+                    {
+                        AnimalSpecies animal = (AnimalSpecies)Simulation.EcoSim.AllSpecies.Where(species => species.GetType().DerivesFrom(typeof(AnimalSpecies))).Random();
+                        string animalName = animal.DisplayName.ToLower();
+                        string movementDesc;
+                        if (animal.Swimming)
+                            movementDesc = "swim";
+                        else
+                            movementDesc = "run";
+
+                        activityString = $"Watching {animalName} {movementDesc} around";
+                    }
+                    else
+                    {
+                        string plantName = Simulation.EcoSim.AllSpecies.Where(species => species.GetType().DerivesFrom(typeof(PlantSpecies)) || species.GetType().DerivesFrom(typeof(TreeSpecies))).Random().DisplayName.ToLower();
+                        activityString = $"Watching {plantName} grow";
+                    }
+                }
+                return activityString;
+            }
+
+            public static DiscordLinkEmbed GetServerInfo(ServerInfoComponentFlag flag)
+            {
+                var plugin = DiscordLink.Obj;
+
+                ServerInfo serverInfo = StrangeCloudWorldRegistration.StrangeWorld?.ServerInfo;
+                EcoServerConfig serverConfig = NetworkManager.Config;
+
+                DiscordLinkEmbed report = new DiscordLinkEmbed();
+                report.WithFooter(GetStandardEmbedFooter());
+
+                if (flag.HasFlag(ServerInfoComponentFlag.Name))
+                {
+                    report.WithTitle($"**{MessageUtils.FirstNonEmptyString(DiscordLinkConfig.ServerName, serverInfo?.Description.StripTags() ?? "[Missing StrangeWorld Data]", "[Server Title Missing]")} Server Status**");
+                }
+                else
+                {
+                    report.WithTitle($"**Server Status**");
+                }
+
+                if (flag.HasFlag(ServerInfoComponentFlag.Description))
+                {
+                    report.WithDescription(MessageUtils.FirstNonEmptyString(DiscordLinkConfig.ServerDescription, serverInfo?.DetailedDescription.StripTags() ?? "[Missing StrangeWorld Data]", "No server description is available."));
+                }
+
+                if (flag.HasFlag(ServerInfoComponentFlag.ConnectionInfo))
+                {
+                    string fieldText = "-- Connection info not configured --";
+                    if (!string.IsNullOrEmpty(DiscordLinkConfig.ConnectionInfo))
+                        fieldText = DiscordLinkConfig.ConnectionInfo;
+                    else if (!string.IsNullOrEmpty(serverConfig.IPAddress))
+                        fieldText = serverConfig.IPAddress;
+
+                    report.AddField("Connection Info", fieldText, useCodeBlockBackground: true);
+                }
+
+                if (flag.HasFlag(ServerInfoComponentFlag.WebServerAddress))
+                {
+                    string WebServerUrl = Lookups.WebServerUrl;
+                    string fieldText = !WebServerUrl.IsEmpty() ? WebServerUrl : "Web server URL not configured.";
+                    report.AddField("Webpage Address", fieldText);
+                }
+
+                if (flag.HasFlag(ServerInfoComponentFlag.PlayerCount) || flag.HasFlag(ServerInfoComponentFlag.ActiveSettlementCount))
+                {
+                    int fieldsAdded = 0;
+                    if (flag.HasFlag(ServerInfoComponentFlag.PlayerCount))
+                    {
+                        report.AddField("Player Count", $"{Lookups.NumOnlinePlayers} Online / {serverInfo?.TotalPlayers ?? -1} Total", inline: true);
+                        ++fieldsAdded;
+                    }
+
+                    if (flag.HasFlag(ServerInfoComponentFlag.ActiveSettlementCount))
+                    {
+                        report.AddField("Active Settlement Count", $"{Lookups.ActiveSettlements.Count()}", inline: true);
+                        ++fieldsAdded;
+                    }
+
+                    for (int i = fieldsAdded; i < DLConstants.DISCORD_EMBED_FIELDS_PER_ROW_LIMIT; ++i)
+                    {
+                        report.AddAlignmentField();
+                    }
+                }
+
+                if (flag.HasFlag(ServerInfoComponentFlag.LawCount) || flag.HasFlag(ServerInfoComponentFlag.ActiveElectionCount))
+                {
+                    int fieldsAdded = 0;
+                    if (flag.HasFlag(ServerInfoComponentFlag.LawCount))
+                    {
+                        report.AddField("Law Count", $"{Lookups.ActiveLaws.Count()}", inline: true);
+                        ++fieldsAdded;
+                    }
+
+                    if (flag.HasFlag(ServerInfoComponentFlag.ActiveElectionCount))
+                    {
+                        report.AddField("Active Elections Count", $"{Lookups.ActiveElections.Count()}", inline: true);
+                        ++fieldsAdded;
+                    }
+
+                    for (int i = fieldsAdded; i < DLConstants.DISCORD_EMBED_FIELDS_PER_ROW_LIMIT; ++i)
+                    {
+                        report.AddAlignmentField();
+                    }
+                }
+
+                if (flag.HasFlag(ServerInfoComponentFlag.IngameTime) || flag.HasFlag(ServerInfoComponentFlag.MeteorTimeRemaining) || flag.HasFlag(ServerInfoComponentFlag.ServerTime))
+                {
+                    int fieldsAdded = 0;
+                    if (flag.HasFlag(ServerInfoComponentFlag.IngameTime))
+                    {
+                        TimeSpan timeSinceStartSpan = new TimeSpan(0, 0, (int)Lookups.SecondsPassedTotal);
+                        report.AddField("Ingame Time", $"Day {timeSinceStartSpan.Days + 1} {timeSinceStartSpan.Hours.ToString("00")}:{timeSinceStartSpan.Minutes.ToString("00")}", inline: true); // +1 days to get start at day 1 just like ingame
+                        ++fieldsAdded;
+                    }
+
+                    if (flag.HasFlag(ServerInfoComponentFlag.MeteorTimeRemaining) && (serverInfo?.HasMeteor ?? false))
+                    {
+                        string meteorContent = DisasterPlugin.MeteorData.MeteorDestroyed || DisasterPlugin.MeteorData.MeteorImpacted
+                            ? DisasterPlugin.MeteorData.MeteorDestroyed ? "Destroyed!" : "Impacted!"
+                            : DateTime.Now.AddSeconds(Lookups.SecondsLeftUntilMeteor).ToDiscordTimeStamp('R');
+                        report.AddField("Meteor", meteorContent, inline: true);
+                        ++fieldsAdded;
+                    }
+
+                    if (flag.HasFlag(ServerInfoComponentFlag.ServerTime))
+                    {
+                        report.AddField("Server Time", Shared.GetServerTimeStamp(), inline: true);
+                        ++fieldsAdded;
+                    }
+
+                    for (int i = fieldsAdded; i < DLConstants.DISCORD_EMBED_FIELDS_PER_ROW_LIMIT; ++i)
+                    {
+                        report.AddAlignmentField();
+                    }
+                }
+
+                if (DifficultySettingsConfig.Vals.ExhaustionEnabled && (flag.HasFlag(ServerInfoComponentFlag.ExhaustionResetTimeLeft) || flag.HasFlag(ServerInfoComponentFlag.ExhaustedPlayerCount)))
+                {
+                    int fieldsAdded = 0;
+                    if (flag.HasFlag(ServerInfoComponentFlag.ExhaustionResetTimeLeft))
+                    {
+                        report.AddField("Exhaustion Reset", DateTime.Now.AddSeconds(ExhaustionPlugin.Obj.Config.TimeUntilRefresh).ToDiscordTimeStamp('R'), inline: true);
+                        ++fieldsAdded;
+                    }
+
+                    if (flag.HasFlag(ServerInfoComponentFlag.ExhaustedPlayerCount))
+                    {
+                        report.AddField("Exhausted Players Count", Lookups.NumExhaustedPlayers.ToString(), inline: true);
+                        ++fieldsAdded;
+                    }
+
+                    for (int i = fieldsAdded; i < DLConstants.DISCORD_EMBED_FIELDS_PER_ROW_LIMIT; ++i)
+                    {
+                        report.AddAlignmentField();
+                    }
+                }
+
+                if (flag.HasFlag(ServerInfoComponentFlag.PlayerList))
+                {
+                    report.AddField($"Online Players ({Lookups.NumOnlinePlayers})", Shared.GetOnlinePlayerList(), inline: true);
+                    if (flag.HasFlag(ServerInfoComponentFlag.PlayerListLoginTime))
+                    {
+                        string sessionTimeList = Shared.GetPlayerSessionTimeList();
+                        if (!string.IsNullOrWhiteSpace(sessionTimeList))
+                            report.AddField("Session Time", sessionTimeList, inline: true);
+                        else
+                            report.AddAlignmentField();
+                    }
+                    else
+                    {
+                        report.AddAlignmentField();
+                    }
+
+                    if (flag.HasFlag(ServerInfoComponentFlag.PlayerListExhaustionTime) && DifficultySettingsConfig.Vals.ExhaustionEnabled)
+                    {
+                        string exhaustTimeList = Shared.GetPlayerExhaustionTimeList();
+                        if (!string.IsNullOrWhiteSpace(exhaustTimeList))
+                            report.AddField("Exhaustion Countdown", exhaustTimeList, inline: true);
+                        else
+                            report.AddAlignmentField();
+                    }
+                    else
+                    {
+                        report.AddAlignmentField();
+                    }
+                }
+
+                if (flag.HasFlag(ServerInfoComponentFlag.ActiveSettlementList))
+                {
+                    Shared.GetActiveSettlementsList(out string settlementList, out string activeCitizenCountList, out string leaderList);
+                    if (!string.IsNullOrEmpty(settlementList))
+                    {
+                        report.AddField("Active Settlements", settlementList, inline: true);
+                        report.AddField("Active Citizen & Influence", activeCitizenCountList, inline: true);
+                        report.AddField("Leader", leaderList, inline: true);
+                    }
+                    else
+                    {
+                        report.AddField("Active Settlements", "-- No active settlements --", inline: true);
+                        report.AddAlignmentField();
+                        report.AddAlignmentField();
+                    }
+                }
+
+                if (flag.HasFlag(ServerInfoComponentFlag.ActiveElectionList))
+                {
+                    Shared.GetActiveElectionsList(out string electionList, out string settlementList, out string votesAndTimeRemainingList);
+                    if (!string.IsNullOrEmpty(electionList))
+                    {
+                        report.AddField("Active Elections", electionList, inline: true);
+                        report.AddField("Settlement", settlementList, inline: true);
+                        report.AddField("Votes & Timer", votesAndTimeRemainingList, inline: true);
+                    }
+                    else
+                    {
+                        report.AddField("Active Elections", "-- No active elections --", inline: true);
+                        report.AddAlignmentField();
+                        report.AddAlignmentField();
+                    }
+                }
+
+                if (flag.HasFlag(ServerInfoComponentFlag.LawList))
+                {
+                    Shared.GetActiveLawsList(out string lawList, out string settlementList, out string creatorList);
+                    if (!string.IsNullOrEmpty(lawList))
+                    {
+                        report.AddField("Active Laws", lawList, inline: true);
+                        report.AddField("Settlement", settlementList, inline: true);
+                        report.AddField("Creator", creatorList, inline: true);
+                    }
+                    else
+                    {
+                        report.AddField("Active Laws", "-- No active laws --", inline: true);
+                        report.AddAlignmentField();
+                        report.AddAlignmentField();
+                    }
+                }
+
+                return report;
+            }
+
+            public static async Task<DiscordLinkEmbed> GetPlayerReport(User user, PlayerReportComponentFlag flag)
+            {
+                LinkedUser linkedUser = UserLinkManager.LinkedUserByEcoUser(user);
+                DiscordMember discordMember = null;
+                bool userLinkExists = linkedUser != null;
+                if (userLinkExists)
+                    discordMember = linkedUser.DiscordMember;
+
+                DiscordLinkEmbed report = new DiscordLinkEmbed();
+                report.WithTitle($"Report for {user.GetTagStrippedName()}");
+                report.WithFooter(GetStandardEmbedFooter());
+
+                // Online Status
+                if (flag.HasFlag(PlayerReportComponentFlag.OnlineStatus))
+                {
+                    report.AddField("Online", Shared.GetYesNo(user.IsOnline), inline: true);
+                    if (user.IsOnline)
+                        report.AddField("Session Time", Shared.GetTimeDescription(user.GetSecondsSinceLogin(), Shared.TimespanStringComponent.Day | Shared.TimespanStringComponent.Hour | Shared.TimespanStringComponent.Minute, Shared.TimespanStringComponent.Hour | Shared.TimespanStringComponent.Minute), inline: true);
+                    else
+                        report.AddField("Last Online", $"{Shared.GetTimeDescription(user.GetSecondsSinceLogout(), annotate: true)} ago", inline: true);
+                    report.AddAlignmentField();
+                }
+
+                // Play time
+                if (flag.HasFlag(PlayerReportComponentFlag.PlayTime))
+                {
+                    report.AddField("Playtime Total", Shared.GetTimeDescription(user.OnlineTimeLog.ActiveSeconds(0.0), annotate: true), inline: true);
+                    report.AddField("Playtime last 24 hours", Shared.GetTimeDescription(user.OnlineTimeLog.ActiveSeconds(Constants.SECONDS_PER_DAY), Shared.TimespanStringComponent.Hour | Shared.TimespanStringComponent.Minute | Shared.TimespanStringComponent.Second, annotate: true), inline: true);
+                    report.AddField("Playtime Last 7 days", Shared.GetTimeDescription(user.OnlineTimeLog.ActiveSeconds(Constants.SECONDS_PER_WEEK), annotate: true), inline: true);
+                }
+
+                // Exhaustion
+                if (flag.HasFlag(PlayerReportComponentFlag.Exhaustion) && DifficultySettingsConfig.Vals.ExhaustionEnabled)
+                {
+                    report.AddField("Exhaustion Countdown", (user.ExhaustionMonitor?.IsExhausted ?? false) ? "Exhausted" : Shared.GetTimeDescription(user.GetSecondsLeftUntilExhaustion(), includeZeroValues: Shared.TimespanStringComponent.Hour | Shared.TimespanStringComponent.Minute | Shared.TimespanStringComponent.Second), inline: true);
+                    report.AddAlignmentField();
+                    report.AddAlignmentField();
+                }
+
+                // Permissions
+                if (flag.HasFlag(PlayerReportComponentFlag.Permissions))
+                {
+                    report.AddField("Eco Admin", Shared.GetYesNo(user.IsAdmin), inline: true);
+                    if (userLinkExists)
+                        report.AddField("Discord Admin", Shared.GetYesNo(DiscordLink.Obj.Client.MemberIsAdmin(discordMember)), inline: true);
+                    report.AddField("Eco Dev Permission", Shared.GetYesNo(user.IsDevTier), inline: true);
+                    if (!userLinkExists)
+                        report.AddAlignmentField();
+                }
+
+                // Access lists
+                if (flag.HasFlag(PlayerReportComponentFlag.AccessLists))
+                {
+                    report.AddField("Whitelisted", Shared.GetYesNo(user.IsWhitelisted()), inline: true);
+                    report.AddField("Banned", Shared.GetYesNo(user.IsBanned()), inline: true);
+                    report.AddField("Muted", Shared.GetYesNo(user.IsMuted()), inline: true);
+                }
+
+                // Discord Account Info
+                if (flag.HasFlag(PlayerReportComponentFlag.DiscordInfo))
+                {
+                    if (userLinkExists)
+                    {
+                        report.AddField("Linked Discord Account", discordMember.DisplayName, inline: true);
+                        report.AddField($"Top Discord Role", discordMember.GetHighestHierarchyRoleName(), inline: true);
+                        report.AddField($"Joined {discordMember.Guild.Name} at: ", discordMember.JoinedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm"), inline: true);
+                    }
+                    else
+                    {
+                        report.AddField("Linked Discord Account", "Not Linked", inline: true);
+                        report.AddAlignmentField();
+                        report.AddAlignmentField();
+                    }
+                }
+
+                // Reputation
+                if (flag.HasFlag(PlayerReportComponentFlag.Reputation))
+                {
+                    float reputation = ReputationManager.Obj.GetRep(user);
+                    report.AddField("Reputation", reputation.ToString("N0"), inline: true);
+                    report.AddField("Can Give Today", reputation.ToString("N0"), inline: true);
+                    report.AddAlignmentField();
+                }
+
+                // XP Multiplier
+                if (flag.HasFlag(PlayerReportComponentFlag.Experience))
+                {
+                    report.AddField("Total XP Multiplier", ((int)user.GetTotalXPMultiplier()).ToString(), inline: true);
+                    report.AddField("Nutrition", ((int)user.GetNutritionXP()).ToString(), inline: true);
+                    report.AddField("Housing", ((int)user.GetHousingXP()).ToString(), inline: true);
+                }
+
+                // Skills
+                if (flag.HasFlag(PlayerReportComponentFlag.Skills))
+                {
+                    StringBuilder skillsDesc = new StringBuilder();
+                    StringBuilder levelsDesc = new StringBuilder();
+                    StringBuilder percentOfNextLevelDoneDesc = new StringBuilder();
+
+                    IEnumerable<Skill> orderedSkills = user.Skillset.Skills.Where(skill => skill.Level > 0).OrderByDescending(skill => skill.Level);
+                    foreach (Skill skill in orderedSkills)
+                    {
+                        bool maxLevelReached = skill.Level >= skill.MaxLevel;
+                        skillsDesc.AppendLine(skill.DisplayName);
+                        levelsDesc.AppendLine(skill.Level.ToString() + (maxLevelReached ? " (Max)" : string.Empty));
+                        percentOfNextLevelDoneDesc.AppendLine(maxLevelReached ? "N/A" : $"{(int)(skill.PercentTowardsNextLevel * 100)}%");
+                    }
+
+                    report.AddField("Skills", skillsDesc.ToString(), inline: true);
+                    report.AddField("Level", levelsDesc.ToString(), inline: true);
+                    report.AddField("Percent of Next Level", percentOfNextLevelDoneDesc.ToString(), inline: true);
+                }
+
+                // Demographics
+                if (flag.HasFlag(PlayerReportComponentFlag.Demographics))
+                {
+                    StringBuilder demographicDesc = new StringBuilder();
+                    IEnumerable<Demographic> userDemographics = Lookups.ActiveDemographics.Where(demographic => demographic.ContainsUser(user)).OrderBy(demographic => demographic.Name);
+                    foreach (Demographic demographic in userDemographics)
+                    {
+                        demographicDesc.AppendLine(demographic.Name + (demographic.Creator == user ? " (Creator)" : string.Empty));
+                    }
+                    report.AddField("Demographics", userDemographics.Count() > 0 ? demographicDesc.ToString() : "No Demographics", inline: true);
+                }
+
+                // Titles
+                if (flag.HasFlag(PlayerReportComponentFlag.Titles))
+                {
+                    StringBuilder titlesDesc = new StringBuilder();
+                    IEnumerable<Title> userTitles = Lookups.ActiveElectedTitles.Where(title => title.UserSet.Contains(user)).Cast<Title>().Concat(Lookups.ActiveAppointedTitles.Where(title => title.UserSet.Contains(user)).Cast<Title>()).OrderBy(title => title.MarkedUpName.ToString().StripTags());
+                    foreach (Title title in userTitles)
+                    {
+                        titlesDesc.AppendLine(title.MarkedUpName.ToString().StripTags() + (title.Creator == user ? " (Creator)" : string.Empty));
+                    }
+                    report.AddField("Titles", userTitles.Count() > 0 ? titlesDesc.ToString() : "No Titles", inline: true);
+                    report.AddAlignmentField();
+                }
+
+                // Deeds
+                if (flag.HasFlag(PlayerReportComponentFlag.Properties))
+                {
+                    StringBuilder propertiessDesc = new StringBuilder();
+                    StringBuilder propertiessSizeOrVehicleDesc = new StringBuilder();
+                    StringBuilder propertiessLocationDesc = new StringBuilder();
+
+                    IEnumerable<Deed> userDeeds = Lookups.Deeds.Where(deed => deed.ContainsOwner(user)).OrderByDescending(deed => deed.GetTotalPlotSize());
+                    foreach (Deed deed in userDeeds)
+                    {
+                        propertiessDesc.AppendLine(deed.Name.TrimEndString(" Deed"));
+                        propertiessSizeOrVehicleDesc.AppendLine(deed.IsVehicle() ? deed.GetVehicle().Parent.GetTagStrippedName() : $"{deed.GetTotalPlotSize()}m²");
+                        propertiessLocationDesc.AppendLine(deed.IsVehicle() ? deed.GetVehicle().Parent.Position3i.ToString() : deed.CachedCenterPos == null ? deed.CachedCenterPos.ToString() : "Unknown");
+                    }
+
+                    bool hasProperty = userDeeds.Count() > 0;
+                    report.AddField("Property", hasProperty ? propertiessDesc.ToString() : "No Owned Property", inline: true);
+                    report.AddField("Size/Vehicle", hasProperty ? propertiessSizeOrVehicleDesc.ToString() : "N/A", inline: true);
+                    report.AddField("Location", hasProperty ? propertiessLocationDesc.ToString() : "N/A", inline: true);
+                }
+
+                return report;
+            }
+
+            public static DiscordLinkEmbed GetCurrencyReport(Currency currency, int maxTopHolders, bool useBackingInfo, bool useTradeCount)
+            {
+                var currencyTradesMap = Moose.Plugin.MooseStorage.WorldData.CurrencyToTradeCountMap;
+
+                DiscordLinkEmbed report = new DiscordLinkEmbed();
+                report.WithTitle(currency.MarkedUpName.ToString().StripTags());
+                report.WithFooter(GetStandardEmbedFooter());
+
+                // Find and sort relevant accounts
+                IEnumerable<BankAccount> accounts = BankAccountManager.Obj.Accounts.Where(acc => acc.GetCurrencyHoldingVal(currency) >= 1).OrderByDescending(acc => acc.GetCurrencyHoldingVal(currency));
+                int tradesCount = currencyTradesMap.Keys.Contains(currency.Id) ? currencyTradesMap[currency.Id] : 0;
+
+                var accountEnumerator = accounts.GetEnumerator();
+                string topAccounts = string.Empty;
+                string amounts = string.Empty;
+                string topAccountHolders = string.Empty;
+                for (int i = 0; i < maxTopHolders && accountEnumerator.MoveNext(); ++i)
+                {
+                    // Some bank accounts (e.g treasury) have no creator and one will belong to the bot
+                    // Unbacked currencies has their creator owning infinity
+                    float currencyAmount = accountEnumerator.Current.GetCurrencyHoldingVal(currency);
+                    if (accountEnumerator.Current.Creator == null || currencyAmount == float.PositiveInfinity)
+                    {
+                        --i;
+                        continue;
+                    }
+                    topAccounts += $"{accountEnumerator.Current.Name.StripTags()}\n";
+                    amounts += $"**{accountEnumerator.Current.GetCurrencyHoldingVal(currency):N0}**\n";
+                    topAccountHolders += $"{accountEnumerator.Current.Creator.GetTagStrippedName()}\n";
+                }
+
+                if (tradesCount <= 0 && string.IsNullOrWhiteSpace(topAccounts))
+                    return null;
+
+                string backededItemName = currency.Backed ? $"{currency.BackingItem?.DisplayName ?? "Unknown"}" : "Personal";
+
+                // Build message
+                report.AddField("Total amount", currency.Circulation.ToString("N0"), inline: true);
+                report.AddField("Active circulation", Economy.CalculateActiveCurrencyCirculation(currency).ToString("N0"), inline: true);
+                if (useTradeCount)
+                    report.AddField("Total trades", tradesCount.ToString("N0"), inline: true);
+                else
+                    report.AddAlignmentField();
+
+                if (useBackingInfo && currency.Backed)
+                {
+                    report.AddField("Backing", backededItemName, inline: true);
+                    report.AddField("Coins per item", currency.CoinsPerItem.ToString("N0"), inline: true);
+                    report.AddAlignmentField();
+                }
+
+                if (!string.IsNullOrWhiteSpace(topAccounts))
+                {
+                    report.AddField("Top Holders", topAccountHolders, inline: true);
+                    report.AddField("Amount", amounts, inline: true);
+                    report.AddField("Account", topAccounts, inline: true);
+                }
+                else
+                {
+                    report.AddField("Top Holders", "-- No player holding this currency --", inline: true);
+                }
+
+                return report;
+            }
+
+            public static DiscordLinkEmbed GetElectionReport(Election election)
+            {
+                DiscordLinkEmbed report = new DiscordLinkEmbed();
+                report.WithTitle(election.Name.StripTags());
+                report.WithFooter(GetStandardEmbedFooter());
+
+                // Link
+                string webServerURL = NetworkManager.Config.WebServerUrl;
+                string fieldText = !string.IsNullOrEmpty(webServerURL) ? $"{webServerURL}/election/{election.Id}" : "Webserver URL not configured";
+                report.AddField("URL", fieldText);
+
+                // Settlement juristiction
+                report.AddField("Settlement", election.Settlement.Name.StripTags(), inline: true);
+
+                // Proposer name
+                report.AddField("Proposer", election.Creator.GetTagStrippedName(), inline: true);
+
+                // Process
+                report.AddField("Process", election.Process.Name.StripTags(), inline: true);
+
+                // Time Remaining
+                report.AddField("Time Remaining", TimeFormatter.FormatSpan(election.TimeLeft), inline: true);
+
+                // Votes
+                string voteDesc = string.Empty;
+                string choiceDesc = string.Empty;
+                if (!election.Process.AnonymousVoting)
+                {
+                    foreach (UserRunoffVote vote in election.UserVotes.Values)
+                    {
+                        string topChoiceName = null;
+                        ElectionChoiceID topChoiceId = vote.RankedVotes.FirstOrDefault();
+                        foreach (ElectionChoice choice in election.Choices)
+                        {
+                            if (choice.ID == topChoiceId)
+                            {
+                                topChoiceName = choice.MarkedUpName.ToString().StripTags();
+                                break;
+                            }
+                        }
+                        voteDesc += $"{vote.Voter.GetTagStrippedName()}\n";
+                        choiceDesc += $"{topChoiceName}\n";
+                    }
+
+                    foreach (TwitchVote vote in election.RawTwitchVotes.Values)
+                    {
+                        string topChoiceName = null;
+                        ElectionChoiceID topChoiceId = vote.ChoiceID;
+                        foreach (ElectionChoice choice in election.Choices)
+                        {
+                            if (choice.ID == topChoiceId)
+                            {
+                                topChoiceName = choice.MarkedUpName.ToString().StripTags();
+                                break;
+                            }
+                        }
+                        voteDesc += $"Twitch Vote\n";
+                        choiceDesc += $"{topChoiceName}\n";
+                    }
+                }
+                else
+                {
+                    voteDesc = "-- Anonymous Voting --";
+                }
+
+                if (string.IsNullOrEmpty(voteDesc))
+                    voteDesc = "-- No Votes Recorded --";
+
+                report.AddField($"Votes ({election.TotalVotes})", voteDesc, inline: true);
+
+                if (!string.IsNullOrEmpty(choiceDesc))
+                    report.AddField("Choice", choiceDesc, inline: true);
+                else
+                    report.AddAlignmentField();
+
+                // Options
+                if (!election.BooleanElection && election.Choices.Count > 0)
+                {
+                    string optionsDesc = string.Empty;
+                    foreach (ElectionChoice choice in election.Choices)
+                    {
+                        optionsDesc += $"{choice.MarkedUpName.ToString().StripTags()}\n";
+                    }
+                    report.AddField("Options", optionsDesc, inline: true);
+                }
+                else
+                {
+                    report.AddAlignmentField();
+                }
+
+                return report;
+            }
+
+            public static DiscordLinkEmbed GetWorkPartyReport(WorkParty workParty)
+            {
+                DiscordLinkEmbed report = new DiscordLinkEmbed();
+                report.WithTitle(workParty.Name.StripTags());
+                report.WithFooter(GetStandardEmbedFooter());
+
+                // Workers
+                string workersDesc = string.Empty;
+                foreach (Laborer laborer in workParty.Laborers)
+                {
+                    if (laborer.Citizen == null) continue;
+                    string creator = (laborer.Citizen == workParty.Creator) ? "(Creator)" : string.Empty;
+                    workersDesc += $"{laborer.Citizen.MarkedUpName.ToString().StripTags()} {creator}\n";
+                }
+
+                if (string.IsNullOrWhiteSpace(workersDesc))
+                {
+                    workersDesc += "-- No Workers Registered --";
+                }
+                report.AddField("Workers", workersDesc);
+
+                // Work
+                foreach (Work work in workParty.Work)
+                {
+                    string workDesc = string.Empty;
+                    string workType = string.Empty;
+                    List<string> workEntries = new List<string>();
+                    switch (work)
+                    {
+                        case LaborWork laborWork:
+                            {
+                                if (!string.IsNullOrEmpty(laborWork.ShortDescriptionRemaining))
+                                {
+                                    workType = $"Labor for {laborWork.Order.Recipe.RecipeName}";
+                                    workEntries.Add(laborWork.ShortDescriptionRemaining.StripTags());
+                                }
+                                break;
+                            }
+
+                        case WorkOrderWork orderWork:
+                            {
+                                workType = $"Materials for {orderWork.Order.Recipe.RecipeName}";
+                                foreach (TagStack stack in orderWork.Order.MissingIngredients)
+                                {
+                                    string itemName = string.Empty;
+                                    if (stack.Item != null)
+                                        itemName = stack.Item.DisplayName;
+                                    else if (stack.StackObject != null)
+                                        itemName = stack.StackObject.DisplayName;
+                                    workEntries.Add($"{itemName} ({stack.Quantity})");
+                                }
+                                break;
+                            }
+
+                        default:
+                            break;
+                    }
+
+                    if (workEntries.Count > 0)
+                    {
+                        foreach (string material in workEntries)
+                        {
+                            workDesc += $"- {material}\n";
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(workDesc))
+                        {
+                            string percentDone = (work.PercentDone * 100.0f).ToString("N1", CultureInfo.InvariantCulture).Replace(".0", "");
+                            report.AddField($"\n {workType} (Weight: {work.Weight.ToString("F1")}) ({percentDone}% completed) \n", workDesc);
+                        }
+                    }
+                }
+
+                // Payment
+                string paymentDesc = string.Empty;
+                foreach (Payment payment in workParty.Payment)
+                {
+                    string desc = string.Empty;
+                    switch (payment)
+                    {
+                        case CurrencyPayment currencyPayment:
+                            {
+                                float currencyAmountLeft = currencyPayment.Amount - currencyPayment.AmountPaid;
+                                if (currencyAmountLeft > 0.0f)
+                                {
+                                    desc = $"Receive **{currencyAmountLeft.ToString("F1")} {currencyPayment.Currency.Name}**"
+                                        + (currencyPayment.PayType == PayType.SplitByWorkPercent ? ", split based on work performed" : ", split evenly")
+                                        + (currencyPayment.PayAsYouGo ? ", paid as work is performed." : ", paid when the project finishes.");
+                                }
+                                break;
+                            }
+
+                        case GrantTitlePayment titlePayment:
+                            {
+                                desc = $"Receive title `{titlePayment.Title.Name.StripTags()}` if work contributed is at least *{titlePayment.MinContributedPercent.ToString("F1")}%*.";
+                                break;
+                            }
+
+                        case KnowledgeSharePayment knowledgePayment:
+                            {
+                                if (knowledgePayment.Skills.Entries.Count > 0)
+                                    desc = $"Receive knowledge of `{knowledgePayment.ShortDescription().StripTags()}` if work contributed is at least *{knowledgePayment.MinContributedPercent.ToString("F1")}%*.";
+                                break;
+                            }
+
+                        case ReputationPayment reputationPayment:
+                            {
+                                float reputationAmountLeft = reputationPayment.Amount - reputationPayment.AmountPaid;
+                                desc = $"Receive **{reputationAmountLeft.ToString("F1")} reputation** from *{workParty.Creator.GetTagStrippedName()}*"
+                                    + (reputationPayment.PayType == PayType.SplitByWorkPercent ? ", split based on work performed" : ", split evenly")
+                                    + (reputationPayment.PayAsYouGo ? ", paid as work is performed." : ", paid when the project finishes.");
+                                break;
+                            }
+
+                        default:
+                            break;
+                    }
+
+                    if (!string.IsNullOrEmpty(desc))
+                        paymentDesc += $"- {desc}\n";
+                }
+
+                if (!string.IsNullOrWhiteSpace(paymentDesc))
+                    report.AddField("Payment", paymentDesc);
+
+                return report;
+            }
+
+            public static DiscordLinkEmbed GetSpecialtiesReport(SpecialtyAssignmentLookupResult lookup)
+            {
+                DiscordLinkEmbed report = new DiscordLinkEmbed();
+                string title = lookup.SettlementFilter == null ? "Global Skills" : $"{lookup.SettlementFilter.Name.StripTags} Skills";
+                report.WithTitle(title);
+                report.WithFooter(GetStandardEmbedFooter());
+
+                Dictionary<Skill, List<User>> skillAndUsers = lookup.PlayersPerSpecialty;
+                lookup.Specialties.Sort(
+                    delegate (Skill left, Skill right)
+                    {
+                        int leftUserCount = skillAndUsers[left].Count();
+                        int rightUserCount = skillAndUsers[right].Count();
+                        if (leftUserCount == rightUserCount)
+                        {
+                            return left.Name.StripTags().CompareTo(right.Name.StripTags());
+                        }
+                        return leftUserCount.CompareTo(rightUserCount);
+                    });
+
+                foreach (Skill specialty in lookup.Specialties)
+                {
+                    if (!specialty.IsDiscovered())
+                        continue;
+
+                    int specialtyAssignmentCount = lookup.PlayerCountPerSpecialty[specialty];
+                    report.AddField($"**{specialty.DisplayName}** ({specialtyAssignmentCount})", string.Join("\n", skillAndUsers[specialty]
+                        .OrderByDescending(user => user.Skillset.Skills.First(s => s.GetType() == specialty.GetType()).Level)
+                        .Select(user =>
+                        {
+                            int level = user.Skillset.Skills.First(s => s.GetType() == specialty.GetType()).Level;
+                            string userLine = $"{level} - {user.Name.StripTags()}";
+
+                            if (level < 1)
+                                userLine = $"_{userLine}_";
+
+                            return userLine;
+                        } )), inline: true);
+                }
+                report.AlignEndingRow();
+
+                return report;
+            }
+
+            public static DiscordLinkEmbed GetRepairBountiesReport(RepairBountyLookupResult lookup)
+            {
+                DiscordLinkEmbed report = new DiscordLinkEmbed();
+
+                string title = string.Empty;
+                if (lookup.UserFilter != null)
+                    title = $"{lookup.UserFilter.GetTagStrippedName()} Repair Bounties";
+                else if (lookup.SettlementFilter != null)
+                    title = $"{lookup.SettlementFilter.Name.StripTags()} Repair Bounties";
+                else
+                    title = "Global Repair Bounties";
+                report.WithTitle(title);
+                report.WithFooter(GetStandardEmbedFooter());
+
+                StringBuilder ownerDesc = new StringBuilder();
+                StringBuilder worldObjectDesc = new StringBuilder();
+                StringBuilder durabilityAndPaymentDesc = new StringBuilder();
+
+                foreach (RepairBountyLookupData bounty in lookup.Bounties.OrderBy(bounty => bounty.RepairObject.GetTagStrippedName()))
+                {
+                    ownerDesc.AppendLine(bounty.RepairObject.Owners.MarkedUpName.ToString().StripTags());
+                    worldObjectDesc.AppendLine(bounty.RepairObject.GetTagStrippedName());
+
+                    string paymentDesc = bounty.PaymentAmount > 0 ? $"{bounty.PaymentAmount.ToString("N2")} {bounty.PaymentCurrency.MarkedUpName.ToString().StripTags()}" : "No payment";
+                    durabilityAndPaymentDesc.AppendLine($"{bounty.DurabilityPercent.ToString("00")} | {paymentDesc}");
+                }
+
+                report.AddField("Owner", ownerDesc.ToString(), inline: true);
+                report.AddField("Object", worldObjectDesc.ToString(), inline: true);
+                report.AddField("Durability **|** Payment", durabilityAndPaymentDesc.ToString(), inline: true);
+
+                return report;
+            }
+
+            public static DiscordLinkEmbed GetAccumulatedTradeReport(List<CurrencyTrade> tradeList)
+            {
+                if (tradeList.Count <= 0)
+                    return null;
+
+                CurrencyTrade firstTrade = tradeList[0];
+                DiscordLinkEmbed embed = new DiscordLinkEmbed();
+                string leftName = firstTrade.Citizen.GetTagStrippedName();
+                string rightName = (firstTrade.WorldObject as WorldObject).GetTagStrippedName();
+                embed.WithTitle($"{leftName} traded at {rightName}");
+
+                // Go through all acumulated trade events and create a summary
+                string boughtItemsDesc = string.Empty;
+                float boughtTotal = 0;
+                string soldItemsDesc = string.Empty;
+                float soldTotal = 0;
+                foreach (CurrencyTrade trade in tradeList)
+                {
+                    if (trade.BoughtOrSold == BoughtOrSold.Buying)
+                    {
+                        boughtItemsDesc += $"{trade.NumberOfItems} X {trade.ItemUsed.DisplayName} * {RoundToAcceptedDigits(trade.CurrencyAmount / trade.NumberOfItems)} = {RoundToAcceptedDigits(trade.CurrencyAmount)}\n";
+                        boughtTotal += trade.CurrencyAmount;
+                    }
+                    else if (trade.BoughtOrSold == BoughtOrSold.Selling)
+                    {
+                        soldItemsDesc += $"{trade.NumberOfItems} X {trade.ItemUsed.DisplayName} * {RoundToAcceptedDigits(trade.CurrencyAmount / trade.NumberOfItems)} = {RoundToAcceptedDigits(trade.CurrencyAmount)}\n";
+                        soldTotal += trade.CurrencyAmount;
+                    }
+                }
+
+                if (!boughtItemsDesc.IsEmpty())
+                {
+                    boughtItemsDesc += $"\nTotal = {boughtTotal.ToString("n2")}";
+                    embed.AddField("Bought", boughtItemsDesc, allowAutoLineBreak: true, inline: true);
+                }
+
+                if (!soldItemsDesc.IsEmpty())
+                {
+                    soldItemsDesc += $"\nTotal = {soldTotal.ToString("n2")}";
+                    embed.AddField("Sold", soldItemsDesc, allowAutoLineBreak: true, inline: true);
+                }
+
+                // Currency transfer description
+                string resultDesc;
+                float subTotal = RoundToAcceptedDigits(soldTotal) - RoundToAcceptedDigits(boughtTotal);
+
+                if (Math.Abs(subTotal) <= 0.00f)
+                {
+                    resultDesc = "No currency was exchanged.";
+                }
+                else
+                {
+                    string paidOrGained = subTotal < 0.0f ? "paid" : "gained";
+                    resultDesc = $"*{leftName}* {paidOrGained} {MathF.Round(Math.Abs(subTotal), 2)} *{firstTrade.Currency.Name.StripTags()}*.";
+                }
+
+                embed.AddField("Result", resultDesc, allowAutoLineBreak: true);
+                return embed;
+            }
+
+            public static DiscordLinkEmbed GetVerificationDM(User ecoUser)
+            {
+                EcoServerConfig serverConfig = NetworkManager.Config;
+                string serverName = !string.IsNullOrWhiteSpace(DiscordLinkConfig.ServerName) ? DiscordLinkConfig.ServerName : serverConfig.Name.StripTags();
+
+                DiscordLinkEmbed embed = new DiscordLinkEmbed();
+                embed.WithTitle("Account Linking Verification");
+                embed.AddField("Initiator", ecoUser.GetTagStrippedName());
+                embed.AddField("Description", $"Your Eco account has been linked to your Discord account on the server \"{serverName}\".");
+                embed.AddField("Action Required", $"If you initiated this action, click the {DLConstants.ACCEPT_EMOJI} below to verify that these accounts should be linked.");
+                embed.WithFooter($"If you did not initiate this action, click the {DLConstants.DENY_EMOJI} and notify a server admin.\nThe account link cannot be used until verified.");
+                return embed;
+            }
+
+            public static string GetStandardEmbedFooter()
+            {
+                string serverName = MessageUtils.FirstNonEmptyString(DiscordLinkConfig.ServerName, NetworkManager.Config.Name.StripTags(), "[Server Title Missing]");
+                string timestamp = Shared.GetServerTimeStamp();
+                return $"Message sent by DiscordLink @ {serverName} [{timestamp}]";
+            }
+
+            public static void FormatTrades(string matchedName, LookupTypes lookupType, TradeOfferList offerList, out DiscordLinkEmbed embedContent)
+            {
+                // Format message
+                embedContent = new DiscordLinkEmbed();
+                embedContent.WithTitle($"Trade offers for {matchedName.StripTags()}");
+                embedContent.WithFooter(GetStandardEmbedFooter());
+
+                if (offerList.OfferCount == 0)
+                {
+                    embedContent.WithTitle($"No trade offers found for {matchedName}");
+                    return;
+                }
+
+                Func<Tuple<StoreComponent, TradeOffer>, string> getLabel = lookupType switch
+                {
+                    LookupTypes.Item => t => $"{t.Item2.GetOfferContentName().StripTags()} @ {t.Item1.Parent.MarkedUpName.ToString().StripTags()}",
+                    LookupTypes.Tag => t => $"{t.Item2.GetOfferContentName().StripTags()} @ {t.Item1.Parent.MarkedUpName.ToString().StripTags()}",
+                    LookupTypes.User => t => $"{t.Item2.GetOfferContentName().StripTags()}",
+                    LookupTypes.Store => t => $"{t.Item2.GetOfferContentName().StripTags()}",
+                    _ => t => string.Empty,
+                };
+                ICollection<StoreOffer> Offers = TradeOffersToFields(offerList, getLabel);
+
+                for (int i = 0; i < Offers.Count; ++i)
+                {
+                    StoreOffer currentOffer = Offers.ElementAt(i);
+                    StoreOffer previousOffer = null;
+                    if (i - 1 >= 0)
+                        previousOffer = Offers.ElementAt(i - 1);
+
+                    if (currentOffer.Buying)
+                    {
+                        if (previousOffer != null)
+                        {
+                            if (previousOffer.Buying)
+                            {
+                                embedContent.AddAlignmentField();
+                                embedContent.AddAlignmentField();
+                            }
+                        }
+                        embedContent.AddField(currentOffer.Title, currentOffer.Description, allowAutoLineBreak: true, inline: true);
+                    }
+                    else
+                    {
+                        if (previousOffer != null)
+                        {
+                            if (previousOffer.Buying)
+                            {
+                                embedContent.AddAlignmentField();
+                                if (previousOffer.Currency != currentOffer.Currency)
+                                {
+                                    embedContent.AddAlignmentField();
+                                    embedContent.AddAlignmentField();
+                                    embedContent.AddAlignmentField();
+                                }
+                            }
+                            else
+                            {
+                                embedContent.AddAlignmentField();
+                                embedContent.AddAlignmentField();
+                            }
+                        }
+                        else
+                        {
+                            embedContent.AddAlignmentField();
+                            embedContent.AddAlignmentField();
+                        }
+                        embedContent.AddField(currentOffer.Title, currentOffer.Description, allowAutoLineBreak: true, inline: true);
+                    }
+                }
+            }
+
+            private static ICollection<StoreOffer> TradeOffersToFields(TradeOfferList offerList, Func<Tuple<StoreComponent, TradeOffer>, string> getLabel)
+            {
+                List<StoreOffer> buyOffers = new List<StoreOffer>();
+                foreach (var group in offerList.BuyOffers)
+                {
+                    var offerDescriptions = TradeOffersToDescriptions(group,
+                        t => t.Item2.Price.ToString(),
+                        t => getLabel(t),
+                        t => t.Item2.Stack.Quantity);
+
+                    var fieldBodyBuilder = new StringBuilder();
+                    foreach (string offer in offerDescriptions)
+                    {
+                        fieldBodyBuilder.Append($"{offer}\n");
+                    }
+
+                    buyOffers.Add(new StoreOffer($"**Buying for {group.Key}**", fieldBodyBuilder.ToString(), group.First().Item1.Currency, buying: true));
+                }
+
+                List<StoreOffer> sellOffers = new List<StoreOffer>();
+                foreach (var group in offerList.SellOffers)
+                {
+                    var offerDescriptions = TradeOffersToDescriptions(group,
+                        t => t.Item2.Price.ToString(),
+                        t => getLabel(t),
+                        t => t.Item2.Stack.Quantity);
+
+                    var fieldBodyBuilder = new StringBuilder();
+                    foreach (string offer in offerDescriptions)
+                    {
+                        fieldBodyBuilder.Append($"{offer}\n");
+                    }
+
+                    sellOffers.Add(new StoreOffer($"**Selling for {group.Key}**", fieldBodyBuilder.ToString(), group.First().Item1.Currency, buying: false));
+                }
+
+                // Group offers by their currency and order them by currency popularity
+                List<StoreOffer> allOffersSorted = buyOffers.Concat(sellOffers).OrderBy(o => o.Currency != null ? o.Currency.Id : -1).OrderByDescending(o =>
+                {
+                    if (o.Currency == null)
+                        return -1; // Sort barters last
+
+                    Moose.Plugin.MooseStorage.WorldData.CurrencyToTradeCountMap.TryGetValue(o.Currency.Id, out int result);
+                    return result;
+                }).ToList();
+                return allOffersSorted;
+            }
+
+            private static IEnumerable<string> TradeOffersToDescriptions<T>(IEnumerable<T> offers, Func<T, string> getPrice, Func<T, string> getLabel, Func<T, int?> getQuantity)
+            {
+                return offers.Select(t =>
+                {
+                    var price = getPrice(t);
+                    var quantity = getQuantity(t);
+                    var quantityString = quantity.HasValue ? $"{quantity.Value} - " : "";
+                    var quantityAndPrice = $"{quantityString}${price}";
+                    if (quantity == 0)
+                        quantityAndPrice = $"~~{quantityAndPrice}~~";
+                    return $"{quantityAndPrice} {getLabel(t)}";
+                });
+            }
+        }
+    }
+}

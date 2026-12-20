@@ -1,9 +1,22 @@
 # Third-party notices
 
-Sanctuary Core currently includes original source only. No source or binary from EasyServer, Chronicler, MightyMooseCore, NidToolbox Chat Tags, DiscordLink or Discord Popup is included. These projects are functional and technical references, not bundled modules. No More Books is excluded.
+## Sanctuary Link (compiled into SanctuaryCore.dll)
 
-Build-only reference: Eco.ReferenceAssemblies 0.14.2.1-beta-release-1106, published by StrangeLoopGames on NuGet. Eco reference DLLs must not be copied into installation archives. Eco is a Strange Loop Games product.
+Based on DiscordLink, https://github.com/Eco-DiscordLink/EcoDiscordPlugin, pinned revision d762dbd0dea2cb1e89d53193f5e6cfb59dd5d676.
+Authors: MonzUn, R3sist3nt, Spoffy and upstream contributors.
+GNU Affero General Public License version 3. Complete license: LICENSE.txt and vendor/SanctuaryLink/LICENSE.txt.
+All 91 upstream C# files are retained in vendor/SanctuaryLink/Source. Sanctuary changes are described in vendor/SanctuaryLink/UPSTREAM.md. The integrated work is distributed under AGPL v3. Source: https://github.com/giottin/Sanctuary-Core.
 
-DiscordLink contains GNU AGPL version 3 in its official LICENSE.txt. Its integration and the other reference components remain subject to the license audit in docs/LICENSE_AUDIT.md. Access to public sources does not establish unrestricted reuse rights. No blanket MIT or other open-source license is assigned to this repository.
+## Unmodified binaries in the Windows alpha.2 installation bundle
 
-Reference credits verified so far: Orflash-EcoSim (EasyServer), MonzUn (Chronicler/MightyMooseCore), MonzUn/R3sist3nt/Spoffy (DiscordLink project author metadata), MrJ0sh (Discord Popup). NidToolbox authorship and complete dependency notices remain to be verified before distribution of those components.
+Chronicler 1.12.0 and MightyMooseCore 1.5.0 by MonzUn / Mighty Moose Mods are included as their original binaries from the exact archives supplied by the user, matched by SHA-256 against official downloads. Their original text files/templates are retained. These binaries have not been recompiled, renamed internally, relicensed under AGPL, or represented as Sanctuary-authored code. BUNDLE-MANIFEST.json records the provenance and hash of every file. Their own applicable conditions remain separate.
+
+System.Data.SQLite / SQLite.Interop and Nito dependencies supplied by those archives retain their original attribution. Additional NuGet runtime dependencies retain their respective licenses and upstream ownership. See project PackageReferences and generated dependency lock evidence.
+
+## Build-only Eco references
+
+Eco.ReferenceAssemblies 0.14.2.1-beta-release-1106 is published by StrangeLoopGames on NuGet. Eco reference DLLs are excluded from installation archives. Eco is a Strange Loop Games product.
+
+## Not included in alpha.2
+
+EasyServer, NidToolbox Chat Tags and Discord Popup remain reference components, not bundled modules in this version. No More Books is excluded.

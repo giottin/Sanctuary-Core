@@ -1,44 +1,23 @@
 # Sanctuary Core
 
-[English](README.md)
+Objectif : une seule installation Sanctuary Core réunissant les fonctions administratives retenues. Le projet complet reste en cours.
 
-## Objectif obligatoire : un seul mod autonome
+## Alpha.2 : intégration réelle de Sanctuary Link et historique embarqué
 
-Sanctuary Core doit contenir l'intégralité des fonctionnalités administratives retenues, dont le moteur complet d'historique inspiré de Chronicler, dans **SanctuaryCore.dll**. Une seule installation et un seul paquet ; aucune installation séparée de Chronicler, MightyMooseCore, EasyServer, Chat Tags ou DiscordLink. Les dépendances natives nécessaires, notamment SQLite, peuvent accompagner cette DLL dans le même paquet.
+Les 91 fichiers C# de DiscordLink 4.2.0 sont repris et compilés directement dans **SanctuaryCore.dll**, sous le nom **Sanctuary Link**. Aucun DiscordLink.dll séparé n’est nécessaire. Les modules upstream sont conservés ; la commande Eco devient /sanctuarylink avec alias /dl. La configuration et le stockage DiscordLink existants restent compatibles.
 
-La séparation entre journal administratif et historique du monde est interne au produit : elle n'implique pas deux mods.
+Le paquet Windows x64 inclut aussi **le vrai Chronicler 1.12.0**, MightyMooseCore 1.5.0 et SQLite : un seul ZIP à installer. Ces moteurs restent des DLL d’origine à l’intérieur du paquet ; ils ne sont pas encore réécrits dans SanctuaryCore.dll. L’absence de fichiers C# n’empêche pas cet embarquement binaire.
 
-## L'alpha publiée est incomplète
+[Installation unique](docs/INSTALLATION_BUNDLE.md) · [Notes alpha.2](docs/RELEASE_NOTES_0.1.0-alpha.2.md) · [Sources upstream](vendor/SanctuaryLink/UPSTREAM.md)
 
-**v0.1.0-alpha.1 ne remplit pas cet objectif.** Elle contient seulement panneaux d'information, notifications individuelles, vol administratif natif, journal administratif UTC et textes FR/EN. Elle n'enregistre aucun événement de gameplay et ne fournit pas `/chron`. Son ancien panneau Chronicler était un guide.
+## État et limites
 
-Dans le code corrigé, ce panneau signale l'absence du moteur au lieu d'inviter à exécuter des commandes inexistantes. Aucun faux résultat ni moteur minimal présenté comme Chronicler complet.
+EasyServer, Nid Chat Tags, Discord Popup et les autres fonctions du cahier des charges restent à intégrer. Ne pas confondre cette alpha avec le projet complet. Le journal administratif JSONL de Sanctuary Core reste distinct de l’historique de gameplay SQLite de Chronicler.
 
-La suite complète reste à réaliser : propriétés, lois, objets/véhicules, Monde, nettoyage, historique complet, Chat Tags, Discord, monnaies, votes, sauvegardes, logs et inventaire des mods. Aucun retrait des exigences d'origine.
+Compilation distante sur références officielles Eco 14.2.1, Linux et Windows. La présence des types Sanctuary Link dans SanctuaryCore.dll et l’absence de dépendance à DiscordLink.dll sont contrôlées dans le binaire. Les essais en jeu sur la bêta 14.3, la connexion Discord et les requêtes Chronicler restent à effectuer.
 
-## Blocage actuel de la fusion du code original
+## Sources et attribution
 
-Les ZIP Chronicler fournis contiennent des DLL, pas ses sources C#. L'auteur décrit son projet Eco comme closed source. La documentation publique ne remplace pas le code ni les droits de modification/fusion/redistribution. Les sources/règles de redistribution d'EasyServer, NidToolbox et Discord Popup ne sont pas établies non plus.
+Sanctuary Link est une adaptation de DiscordLink par MonzUn, R3sist3nt, Spoffy et contributeurs, sous GNU AGPL v3. Les sources adaptées sont dans vendor/SanctuaryLink ; /sanctuarysource donne accès au dépôt à tous les joueurs. Sanctuary Core et son intégration Sanctuary Link sont distribués sous cette licence. Les binaires Chronicler/Core et les bibliothèques conservent leurs attributions et conditions propres.
 
-Le chemin acceptable est une intégration de sources réutilisables sous leurs conditions, ou une réimplémentation originale complète vérifiée fonction par fonction. Un emballage de DLL historiques ou un guide de commandes ne vaut pas une intégration achevée.
-
-Voir [Chronicler intégré](docs/CHRONICLER.md), [architecture](docs/ARCHITECTURE.md), [matrice](docs/FEATURE_MATRIX.md), [licences](docs/LICENSE_AUDIT.md) et [contrat de distribution](config/distribution-contract.json).
-
-## Compilation et état de validation
-
-Références : Eco.ReferenceAssemblies 0.14.2.1-beta-release-1106, .NET 10. Les vérifications GitHub Actions du socle ont réussi sous Linux/Windows (16 contrôles de stockage/localisation). Cela ne valide ni une intégration complète ni le jeu sur la bêta 14.3. Les références Eco portent des annotations Windows.
-
-Le workflow ne doit plus publier cette base comme remplacement autonome : la publication est bloquée tant que le contrat d'intégration reste incomplet. Les artefacts de développement portent leur manifeste d'état. Aucun binaire tiers ou DLL Eco n'est committé ni redistribué sans droits établis.
-
-## Commandes réellement présentes dans le socle
-
-- `/sanctuary home fr` : état et commandes du socle.
-- `/sanctuary chronicler fr` : état explicite « non intégré », aucune recherche.
-- `/sanctuary status fr` : versions et assemblages chargés.
-- `/sanctuary journal fr` : 50 dernières entrées administratives du jour UTC.
-- `/sanctuarynotice Joueur, info, Message, fr` : modes info, warning, popup.
-- `/sanctuaryfly fr` : vol administratif natif.
-
-Un administrateur Eco connecté est requis. Langues fr/en. Le journal est dans Storage/Mods/SanctuaryCore/Audit ; ce n'est pas une base Chronicler. Aucune migration d'anciens historiques implémentée, aucun historique effacé.
-
-L'ancienne [alpha](https://github.com/giottin/Sanctuary-Core/releases/tag/v0.1.0-alpha.1) reste une preuve du socle initial, pas le mod autonome demandé.
+No More Books reste exclu.

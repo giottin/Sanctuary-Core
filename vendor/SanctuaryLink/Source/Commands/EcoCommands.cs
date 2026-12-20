@@ -1,0 +1,715 @@
+// Sanctuary Core adaptation: branding, native Eco authorization and/or lifecycle fixes.
+// Upstream DiscordLink contributors; GNU AGPL v3. See ../LICENSE.txt and UPSTREAM.md.
+using DSharpPlus;
+using DSharpPlus.Entities;
+using Eco.Gameplay.Players;
+using Eco.Gameplay.Systems.Chat;
+using Eco.Gameplay.Systems.Messaging.Chat.Commands;
+using Eco.Moose.Tools.Logger;
+using Eco.Moose.Utils.Message;
+using Eco.Plugins.DiscordLink.Extensions;
+using Eco.Plugins.DiscordLink.Utilities;
+using Eco.Plugins.Networking;
+using Eco.Shared.Utils;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using static Eco.Plugins.DiscordLink.Utilities.MessageBuilder;
+
+namespace Eco.Plugins.DiscordLink
+{
+    public class EcoCommandContext : DiscordLinkCommandContext
+    {
+        public EcoCommandContext(IChatClient client)
+        {
+            base.Interface = ApplicationInterfaceType.Eco;
+            ChatClient = client;
+        }
+
+        public IChatClient ChatClient { get; private set; }
+        public User? User => ChatClient as User;
+    }
+
+    [ChatCommandHandler]
+    public class EcoCommands
+    {
+#pragma warning disable CS4014 // Call not awaited (Shared commands are async but Eco commands can't be)
+
+        #region Commands Base
+
+        private delegate Task EcoCommand(IChatClient callingClient, params string[] parameters);
+
+        private static async Task ExecuteCommand(EcoCommand command, EcoCommandContext ctx)
+        {
+            string commandName = command.Method.Name;
+            try
+            {
+                Logger.Debug($"{ctx.ChatClient.Name.StripTags()} invoked Eco command \"/{command.Method.Name}\"");
+
+                // Block commands from non-admins if the server isn't fully ready yet
+                if (ctx.ChatClient.GetChatAuthLevel() < ChatAuthorizationLevel.Admin && Plugins.DiscordLink.DiscordLink.Obj.Status != StatusState.Connected)
+                {
+                    ReportCommandError(ctx, $"DiscordLink is not in a ready state to execute commands.\nCurrent status is {Plugins.DiscordLink.DiscordLink.Obj.GetStatus()}");
+                    return;
+                }
+
+                await command(ctx.ChatClient);
+            }
+            catch (Exception e)
+            {
+                ctx.ChatClient.MsgLocStr($"Error occurred while attempting to run that command. Error message: {e}", Shared.Services.NotificationStyle.InfoBox);
+                Logger.Exception($"An exception occured while attempting to execute a command.\nCommand name: \"{commandName}\"\nCalling user: \"{ctx.ChatClient.Name.StripTags()}\"", e);
+            }
+        }
+
+        [ChatCommand("Commandes Sanctuary Link, intégration Discord de Sanctuary Core.", "DL", ChatAuthorizationLevel.User)]
+#pragma warning disable IDE0079 // Remove unnecessary suppression (This is a false positive case)
+#pragma warning disable IDE0060 // Remove unused parameter - caller parameter required
+        public static void SanctuaryLink(IChatClient caller) { }
+#pragma warning restore IDE0079
+#pragma warning restore IDE0060
+
+        #endregion
+
+        #region User Feedback
+
+        public static void ReportCommandInfo(EcoCommandContext ctx, string message)
+        {
+            message = MessageUtils.FormatMessageForApplication(ApplicationInterfaceType.Eco, message);
+            ctx.ChatClient.MsgLocStr(message, Shared.Services.NotificationStyle.InfoBox);
+        }
+
+        public static void ReportCommandError(EcoCommandContext ctx, string message)
+        {
+            message = MessageUtils.FormatMessageForApplication(ApplicationInterfaceType.Eco, message);
+            ctx.ChatClient.ErrorLocStr(message);
+        }
+
+        public static void DisplayCommandData(EcoCommandContext ctx, string panelInstance, string title, string data)
+        {
+            title = MessageUtils.FormatMessageForApplication(ApplicationInterfaceType.Eco, title);
+            data = MessageUtils.FormatMessageForApplication(ApplicationInterfaceType.Eco, data);
+            Message.SendInfoPanelToUser(ctx.User, panelInstance, title, data);
+        }
+
+        #endregion
+
+        #region Plugin Management
+
+        [ChatSubCommand("SanctuaryLink", "Displays the status of the given module or all modules if no module name is supplied.", ChatAuthorizationLevel.Admin)]
+        public static async Task ModuleStatus(IChatClient caller, string moduleName = "", bool verbose = false)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.ModuleStatus(ctx, moduleName, verbose);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Forces an update of the given module or all modules if no module name is supplied.", ChatAuthorizationLevel.Admin)]
+        public static async Task UpdateModule(IChatClient caller, string moduleName = "")
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.UpdateModule(ctx, moduleName);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Restarts the plugin.", ChatAuthorizationLevel.Admin)]
+        public static async Task RestartPlugin(IChatClient caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.RestartPlugin(ctx);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Reloads the DiscordLink config.", ChatAuthorizationLevel.Admin)]
+        public static async Task ReloadConfig(IChatClient caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.ReloadConfig(ctx);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Removes all persistent storage data.", ChatAuthorizationLevel.Admin)]
+        public static async Task ResetPersistentData(IChatClient caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.ResetPersistentData(ctx);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Resets world data as if a new world had been created.", ChatAuthorizationLevel.Admin)]
+        public static async Task ResetWorldData(IChatClient caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.ResetWorldData(ctx);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Deletes all Discord roles created and tracked by DiscordLink.", ChatAuthorizationLevel.Admin)]
+        public static async Task ClearRoles(IChatClient caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.ClearRoles(ctx);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Displays a description of the persistent storage data.", ChatAuthorizationLevel.Admin)]
+        public static async Task PersistentStorageData(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.PersistentStorageData(ctx);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Displays a description of the world storage data.", ChatAuthorizationLevel.Admin)]
+        public static async Task WorldStorageData(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.WorldStorageData(ctx);
+            }, ctx);
+        }
+
+        #endregion
+
+        #region Server Management
+
+        [ChatSubCommand("SanctuaryLink", "Shuts the server down.", ChatAuthorizationLevel.Admin)]
+        public static async Task ServerShutdown(IChatClient caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.ServerShutdown(ctx);
+            }, ctx);
+        }
+
+        #endregion
+
+        #region Meta
+
+        [ChatSubCommand("SanctuaryLink", "Displays the installed and latest available plugin version.", ChatAuthorizationLevel.User)]
+        public static async Task Version(IChatClient caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                ReportCommandInfo(ctx, MessageBuilder.Shared.GetVersionMessage());
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Displays information about the DiscordLink plugin.", ChatAuthorizationLevel.User)]
+        public static async Task About(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                DisplayCommandData(ctx, DLConstants.ECO_PANEL_DL_MESSAGE_MEDIUM, $"About DiscordLink {Plugins.DiscordLink.DiscordLink.Obj.InstalledVersion.ToString(3)}", MessageBuilder.Shared.GetAboutMessage());
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Opens the documentation web page", ChatAuthorizationLevel.User)]
+        public static async Task Documentation(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                caller.OpenWebpage("https://github.com/Eco-DiscordLink/EcoDiscordPlugin");
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Shows the plugin status.", ChatAuthorizationLevel.Admin)]
+        public static async Task PluginStatus(User caller, bool verbose = false)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                DisplayCommandData(ctx, DLConstants.ECO_PANEL_COMPLEX_LIST, "DiscordLink Status", MessageBuilder.Shared.GetDisplayStringAsync(verbose).Result);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Checks configuration setup and reports any errors.", ChatAuthorizationLevel.Admin)]
+        public static async Task VerifyConfig(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.VerifyConfig(ctx);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Checks all permissions and intents needed for the current configuration and reports any missing ones.", ChatAuthorizationLevel.Admin)]
+        public static async Task VerifyPermissions(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.VerifyPermissions(ctx, MessageBuilder.PermissionReportComponentFlag.All);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Checks all intents needed and reports any missing ones.", ChatAuthorizationLevel.Admin)]
+        public static async Task VerifyIntents(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.VerifyPermissions(ctx, MessageBuilder.PermissionReportComponentFlag.Intents);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Checks all server permissions needed and reports any missing ones.", ChatAuthorizationLevel.Admin)]
+        public static async Task VerifyServerPermissions(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.VerifyPermissions(ctx, MessageBuilder.PermissionReportComponentFlag.ServerPermissions);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Checks all permissions needed for the given channel and reports any missing ones.", ChatAuthorizationLevel.Admin)]
+        public static async Task VerifyChannelPermissions(User caller, string channelNameOrId)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.VerifyPermissionsForChannel(ctx, channelNameOrId);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Presents a list of all channel links.", ChatAuthorizationLevel.Admin)]
+        public static async Task ListLinkedChannels(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.ListChannelLinks(ctx);
+            }, ctx);
+        }
+
+        #endregion
+
+        #region Lookups
+
+        [ChatSubCommand("SanctuaryLink", "Displays information about the given player.", ChatAuthorizationLevel.User)]
+        public static async Task Player(User caller, string playerNameOrId, string component = "All")
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                if (!Enum.TryParse(component, out PlayerReportComponentFlag reportTypeEnum))
+                {
+                    ReportCommandError(ctx, $"\"{component}\" is not a valid player report component type. The available types are: {string.Join(", ", Enum.GetNames(typeof(PlayerReportComponentFlag)))}");
+                    return;
+                }
+
+                await SharedCommands.PlayerReport(ctx, playerNameOrId, reportTypeEnum);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Displays information about the given currency.", ChatAuthorizationLevel.User)]
+        public static async Task Currency(User caller, string currencyNameOrId,
+            int maxTopHoldersCount = ServerConfigDefaultValues.MaxTopCurrencyHolderCount,
+            bool useTradeCount = true,
+            bool useBackingInfo = false)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.CurrencyReport(ctx, currencyNameOrId, maxTopHoldersCount, useTradeCount, useBackingInfo);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Displays information about the top used currencies.", ChatAuthorizationLevel.User)]
+        public static async Task Currencies(User caller, string currencyType = "all",
+            int maxCurrenciesPerType = DLConstants.CURRENCY_REPORT_COMMAND_MAX_CURRENCIES_PER_TYPE_DEFAULT,
+            int holdersPerCurrency = DLConstants.CURRENCY_REPORT_COMMAND_MAX_TOP_HOLDERS_PER_CURRENCY_DEFAULT)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                CurrencyType type;
+                if (!Enum.TryParse(currencyType, out type))
+                {
+                    ReportCommandError(ctx, "The CurrencyType parameter must be \"All\", \"Personal\" or \"Minted\".");
+                    return;
+                }
+
+                await SharedCommands.CurrenciesReport(ctx, type, maxCurrenciesPerType, holdersPerCurrency);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Displays information about the given election.", ChatAuthorizationLevel.User)]
+        public static async Task Election(User caller, string electionNameOrId)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.ElectionReport(ctx, electionNameOrId);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Displays a report about the currently active elections.", ChatAuthorizationLevel.User)]
+        public static async Task Elections(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.ElectionsReport(ctx);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Displays information about the given work party.", ChatAuthorizationLevel.User)]
+        public static async Task WorkParty(User caller, string workPartyNameOrId)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.WorkPartyReport(ctx, workPartyNameOrId);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Displays information about the currently active work parties.", ChatAuthorizationLevel.User)]
+        public static async Task WorkParties(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.WorkPartiesReport(ctx);
+            }, ctx);
+        }
+
+        #endregion
+
+        #region Invites
+
+        [ChatSubCommand("SanctuaryLink", "Posts a Discord invite message to the Eco chat.", ChatAuthorizationLevel.User)]
+        public static async Task PostInviteMessage(IChatClient caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.PostInviteMessage(ctx);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Opens an invite to the Discord server.", ChatAuthorizationLevel.User)]
+        public static async Task InviteMe(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                string discordAddress = NetworkManager.Config.DiscordAddress;
+                if (string.IsNullOrEmpty(discordAddress))
+                {
+                    ReportCommandError(ctx, "This server does not have an associated Discord server.");
+                    return;
+                }
+
+                int findIndex = discordAddress.LastIndexOf('/');
+                if (findIndex < 0)
+                {
+                    ReportCommandError(ctx, "The configured discord address is invalid.");
+                    return;
+                }
+
+                string inviteCode = discordAddress.Substring(findIndex + 1);
+                caller.OpenDiscordInvite(inviteCode);
+                ReportCommandInfo(ctx, "Invite sent");
+            }, ctx);
+        }
+
+        #endregion
+
+        #region Account Linking
+
+        [ChatSubCommand("SanctuaryLink", "Presents information about account linking.", "LinkInfo", ChatAuthorizationLevel.User)]
+        public static async Task LinkInformation(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                DisplayCommandData(ctx, DLConstants.ECO_PANEL_DL_MESSAGE_MEDIUM, $"Discord Account Linking", MessageUtils.FormatMessageForEco(MessageBuilder.Shared.GetLinkAccountInfoMessage()));
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Links the calling user account to a Discord account.", ChatAuthorizationLevel.User)]
+        public static async Task LinkAccount(User caller, string discordName)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                var plugin = Plugins.DiscordLink.DiscordLink.Obj;
+
+                if (!plugin.Client.BotHasIntent(DiscordIntents.GuildMembers))
+                {
+                    ReportCommandError(ctx, $"This server is not configured to use account linking as the bot lacks the elevated Guild Members Intent.");
+                    return;
+                }
+
+                // Find the Discord user
+                DiscordMember matchingMember = null;
+                foreach (DiscordMember member in await plugin.Client.FetchMembersAsync())
+                {
+                    if (member.HasNameOrMemberId(discordName))
+                    {
+                        if(member.IsBot)
+                        {
+                            ReportCommandError(ctx, $"The discord account with name \"{discordName}\" belongs to a bot and is not a valid account link target.");
+                            return;
+                        }
+
+                        matchingMember = member;
+                        break;
+                    }
+                }
+
+                if (matchingMember == null)
+                {
+                    ReportCommandError(ctx, $"No Discord account with the name \"{discordName}\" could be found.\nUse `/DL LinkInformation` for linking instructions.");
+                    return;
+                }
+
+                // Make sure that the accounts aren't already linked to any account
+                foreach (LinkedUser linkedUser in DLStorage.PersistentData.LinkedUsers)
+                {
+                    bool hasStrangeId = !string.IsNullOrWhiteSpace(caller.StrangeId) && !string.IsNullOrWhiteSpace(linkedUser.StrangeId);
+                    bool hasSteamId = !string.IsNullOrWhiteSpace(caller.SteamId) && !string.IsNullOrWhiteSpace(linkedUser.SteamId);
+                    if ((hasStrangeId && caller.StrangeId == linkedUser.StrangeId) || (hasSteamId && caller.SteamId == linkedUser.SteamId))
+                    {
+                        if (linkedUser.DiscordId == matchingMember.Id.ToString())
+                            ReportCommandInfo(ctx, $"Eco account is already linked to this Discord account.\nUse `/DL UnlinkAccount` to remove the existing link.");
+                        else
+                            ReportCommandInfo(ctx, $"Eco account is already linked to a different Discord account.\nUse `/DL UnlinkAccount` to remove the existing link.");
+                        return;
+                    }
+                    else if (linkedUser.DiscordId == matchingMember.Id.ToString())
+                    {
+                        ReportCommandError(ctx, "Discord account is already linked to a different Eco account.");
+                        return;
+                    }
+                }
+
+                // Try to Notify the Discord account, that a link has been made and ask for verification
+                IEnumerable<DiscordMessage> messages = await plugin.Client.SendDmAsync(matchingMember, null, MessageBuilder.Discord.GetVerificationDM(caller));
+
+                // This message can be null, when the target user has blocked direct messages from guild members.
+                if (messages != null)
+                {
+                    DiscordMessage reactionMessage = messages.Last();
+                    _ = reactionMessage.CreateReactionAsync(DLConstants.ACCEPT_EMOJI);
+                    _ = reactionMessage.CreateReactionAsync(DLConstants.DENY_EMOJI);
+                }
+                else
+                {
+                    ReportCommandError(ctx, $"Failed to send direct message to {matchingMember.Username}.\nPlease check your privacy settings and verify, that members of your server are allowed to send you direct messages.");
+                    return;
+                }
+
+                // Create a linked user from the combined Eco and Discord info
+                UserLinkManager.AddLinkedUser(caller, matchingMember.Id.ToString(), matchingMember.Guild.Id.ToString());
+
+
+                // Notify the Eco user that the link has been created and that verification is required
+                ReportCommandInfo(ctx, $"Your account has been linked.\nThe link requires verification before becoming active.\nInstructions have been sent to the linked Discord account.");
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Unlinks the Eco account from a linked Discord account.", ChatAuthorizationLevel.User)]
+        public static async Task UnlinkAccount(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                bool result = UserLinkManager.RemoveLinkedUser(caller);
+                if (result)
+                    ReportCommandInfo(ctx, $"Discord account unlinked.");
+                else
+                    ReportCommandError(ctx, $"No linked Discord account could be found.");
+            }, ctx);
+        }
+
+        #endregion
+
+        #region Trades
+
+        [ChatSubCommand("SanctuaryLink", "Displays available trades by player, tag, item or store. Alias for /Moose Trades.", "DLT", ChatAuthorizationLevel.User)]
+        public static async Task Trades(User caller, string searchName)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                Moose.Plugin.Commands.Trades(caller, searchName);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Creates a live updated display of available trades by player, tag, item or store", ChatAuthorizationLevel.User)]
+        public static async Task WatchTradeDisplay(User caller, string searchName)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.AddTradeWatcher(ctx, searchName, Modules.ModuleArchetype.Display);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Removes the live updated display of available trades for the player, tag, item or store.", ChatAuthorizationLevel.User)]
+        public static async Task UnwatchTradeDisplay(User caller, string searchName)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.RemoveTradeWatcher(ctx, searchName, Modules.ModuleArchetype.Display);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Creates a feed where the bot will post trades filtered by the search query, as they occur ingame. The search query can filter by player, tag, item or store.", ChatAuthorizationLevel.User)]
+        public static async Task WatchTradeFeed(User caller, string searchName)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.AddTradeWatcher(ctx, searchName, Modules.ModuleArchetype.Feed);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Removes the trade watcher feed for a player, tag, item or store.", ChatAuthorizationLevel.User)]
+        public static async Task UnwatchTradeFeed(User caller, string searchName)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.RemoveTradeWatcher(ctx, searchName, Modules.ModuleArchetype.Feed);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Lists all trade watchers for the calling user.", ChatAuthorizationLevel.User)]
+        public static async Task ListTradeWatchers(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.ListTradeWatchers(ctx);
+            }, ctx);
+        }
+
+        #endregion
+
+        #region Snippets
+
+        [ChatSubCommand("SanctuaryLink", "Post a predefined snippet from Discord to Eco.", ChatAuthorizationLevel.User)]
+        public static async Task Snippet(User caller, string snippetKey = "")
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                await SharedCommands.Snippet(ctx, ApplicationInterfaceType.Eco, caller.Name, snippetKey);
+            }, ctx);
+        }
+
+        #endregion
+
+        #region Message Relaying
+
+        [ChatSubCommand("SanctuaryLink", "Announces a message to everyone or a specified user. Alias for /Moose Announce.", ChatAuthorizationLevel.Admin)]
+        public static async Task Announce(IChatClient caller, string message, string messageType = "Notification", User recipient = null)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                Moose.Plugin.Commands.Announce(caller, message, messageType, recipient);
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Opts the calling user out of chat synchronization.", ChatAuthorizationLevel.User)]
+        public static async Task OptOut(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                if (DiscordLinkConfig.ChatSyncMode == ChatSyncMode.OptOut)
+                {
+                    if (DLStorage.PersistentData.OptedOutUsers.Any(user => user.HasAnyId(caller.StrangeId, caller.SteamId)))
+                    {
+                        ReportCommandError(ctx, "You have already opted out of chat synchronization.");
+                    }
+                    else
+                    {
+                        DLStorage.PersistentData.OptedOutUsers.Add(new EcoUser(caller.StrangeId, caller.SteamId));
+                        ReportCommandInfo(ctx, "You have opted out of chat synchronization.");
+                    }
+                }
+                else if (DiscordLinkConfig.ChatSyncMode == ChatSyncMode.OptIn)
+                {
+                    EcoUser optedInUser;
+                    if ((optedInUser = DLStorage.PersistentData.OptedInUsers.FirstOrDefault(user => user.HasAnyId(caller.StrangeId, caller.SteamId))) != null)
+                    {
+                        DLStorage.PersistentData.OptedInUsers.Remove(optedInUser);
+                        ReportCommandInfo(ctx, "You have opted back out of chat synchronization.");
+                    }
+                    else
+                    {
+                        ReportCommandError(ctx, "This server is configured to use opt-in by default.");
+                    }
+                }
+
+            }, ctx);
+        }
+
+        [ChatSubCommand("SanctuaryLink", "Opts the calling user into chat synchronization.", ChatAuthorizationLevel.User)]
+        public static async Task Optin(User caller)
+        {
+            EcoCommandContext ctx = new EcoCommandContext(caller);
+            await ExecuteCommand(async (lUser, args) =>
+            {
+                if (DiscordLinkConfig.ChatSyncMode == ChatSyncMode.OptOut)
+                {
+                    EcoUser optedOutUser;
+                    if ((optedOutUser = DLStorage.PersistentData.OptedOutUsers.FirstOrDefault(user => user.HasAnyId(caller.StrangeId, caller.SteamId))) != null)
+                    {
+                        DLStorage.PersistentData.OptedOutUsers.Remove(optedOutUser);
+                        ReportCommandInfo(ctx, "You have opted back into chat synchronization.");
+                    }
+                    else
+                    {
+                        ReportCommandError(ctx, "This server is configured to use opt-out by default.");
+                    }
+                }
+                else if (DiscordLinkConfig.ChatSyncMode == ChatSyncMode.OptIn)
+                {
+                    if (DLStorage.PersistentData.OptedInUsers.Any(user => user.HasAnyId(caller.StrangeId, caller.SteamId)))
+                    {
+                        ReportCommandError(ctx, "You have already opted into chat synchronization.");
+                    }
+                    else
+                    {
+                        DLStorage.PersistentData.OptedInUsers.Add(new EcoUser(caller.StrangeId, caller.SteamId));
+                        ReportCommandInfo(ctx, "You have opted into chat synchronization.");
+                    }
+                }
+            }, ctx);
+        }
+
+        #endregion
+
+#pragma warning restore CS4014 // Call not awaited
+    }
+}

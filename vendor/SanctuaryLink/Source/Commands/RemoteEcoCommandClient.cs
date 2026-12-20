@@ -1,0 +1,77 @@
+// Sanctuary Core adaptation: branding, native Eco authorization and/or lifecycle fixes.
+// Upstream DiscordLink contributors; GNU AGPL v3. See ../LICENSE.txt and UPSTREAM.md.
+using Eco.Gameplay.Players;
+using Eco.Gameplay.Systems.Chat;
+using Eco.Gameplay.Systems.Messaging.Chat.Commands;
+using Eco.Moose.Extensions;
+using Eco.Plugins.DiscordLink.Utilities;
+using Eco.Shared.Localization;
+using Eco.Shared.Services;
+using Eco.Shared.Utils;
+using System;
+using System.Threading.Tasks;
+
+namespace Eco.Plugins.DiscordLink
+{
+    public class RemoteEcoCommandClient : IChatClient
+    {
+        readonly DiscordCommandContext DiscordCtx;
+        readonly User EcoUser;
+
+        public RemoteEcoCommandClient(DiscordCommandContext ctx)
+        {
+            DiscordCtx = ctx;
+            LinkedUser userLink = UserLinkManager.LinkedUserByDiscordUser(DiscordCtx.Command.User);
+            EcoUser = userLink != null && userLink.Verified ? userLink.EcoUser : null;
+        }
+
+        public string Name => EcoUser != null ? EcoUser.GetTagStrippedName() : $"DiscordLinkClient_{DiscordCtx.Command.User.Username}";
+        public LocString MarkedUpName => Localizer.NotLocalizedStr(EcoUser != null ? EcoUser.MarkedUpName : $"DiscordLinkClient_{DiscordCtx.Command.User.Username}");
+        public string ImplementationName => "DiscordLink Eco Command Client";
+
+        public string ReportUserId => EcoUser != null ? EcoUser.StrangeId : DiscordCtx.Command.User.Id.ToString();
+        public string ReportUsername => Name;
+        public string ReportIpAddress => EcoUser != null ? EcoUser.ReportIpAddress : null;
+
+        public ChatAuthorizationLevel GetChatAuthLevel()
+        {
+            if (EcoUser != null)
+            {
+                if (EcoUser.IsDevTier)
+                    return ChatAuthorizationLevel.DevTier;
+                else if (EcoUser.IsAdmin)
+                    return ChatAuthorizationLevel.Admin;
+            }
+
+            return ChatAuthorizationLevel.User;
+        }
+
+        public async void Msg(LocString msg, NotificationStyle style = NotificationStyle.Chat) => await SendMessage(msg, style);
+
+        public async void MsgLoc(FormattableString msg, NotificationStyle style = NotificationStyle.Chat) => await SendMessage(Localizer.Do(msg).ToString(), style);
+
+        public async void MsgLocStr(string msg, NotificationStyle style = NotificationStyle.Chat) => await SendMessage(Localizer.DoStr(msg).ToString(), style);
+
+        public async void Error(LocString msg) => await SendMessage(msg, NotificationStyle.Error);
+
+        public async void ErrorLoc(FormattableString msg) => await SendMessage(Localizer.Do(msg).ToString(), NotificationStyle.Error);
+
+        public async void ErrorLocStr(string msg) => await SendMessage(Localizer.DoStr(msg).ToString(), NotificationStyle.Error);
+
+        public async void OkBox(LocString msg) => await SendMessage(msg.ToString(), NotificationStyle.Info);
+
+        public async void OkBoxLoc(FormattableString msg) => await SendMessage(msg.ToString(), NotificationStyle.Info);
+
+        public async void OkBoxLocStr(string msg) => await SendMessage(Localizer.DoStr(msg).ToString(), NotificationStyle.Info);
+
+        public void TempServerMessage(LocString message, NotificationCategory category = NotificationCategory.Notifications, NotificationStyle style = NotificationStyle.Chat) => Msg(message, style);
+
+        private async Task SendMessage(string msg, NotificationStyle style)
+        {
+            if (style == NotificationStyle.Error)
+                await DiscordCommands.ReportCommandError(DiscordCtx, msg.StripTags());
+            else
+                await DiscordCommands.ReportCommandInfo(DiscordCtx, msg.StripTags());
+        }
+    }
+}

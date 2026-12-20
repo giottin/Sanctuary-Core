@@ -24,7 +24,7 @@ public static class AdminCommands
             string content = section switch
             {
                 "home" => Texts.Get("home", language),
-                "chronicler" => Texts.Get("history-unavailable", language),
+                "chronicler" => HistoryStatus(language),
                 "status" => "Sanctuary Core " + typeof(AdminCommands).Assembly.GetName().Version + "\nEco.Gameplay " +
                     typeof(User).Assembly.GetName().Version + "\n.NET " + Environment.Version + "\n" +
                     string.Join("\n", AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName())
@@ -98,6 +98,12 @@ public static class AdminCommands
             catch (Exception) { }
             Error(caller, "failed", language);
         }
+    }
+
+    private static string HistoryStatus(string language)
+    {
+        bool loaded = AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "Chronicler");
+        return Texts.Get(loaded ? "history-loaded" : "history-unavailable", language);
     }
 
     private static bool Authorized(User caller, string language)

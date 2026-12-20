@@ -8,7 +8,7 @@
       "SQLite"
     ]
   },
-  "currentStatus": "incomplete-foundation-not-a-standalone-replacement",
+  "currentStatus": "experimental-single-package-link-source-integrated-history-binaries-bundled",
   "requiredCapabilities": [
     "central-native-interface",
     "native-permissions",
@@ -49,8 +49,23 @@
     "french-and-english"
   ],
   "blockers": [
-    "Chronicler source and modification/merging/redistribution rights not obtained",
-    "Source and redistribution terms unresolved for other reference components",
-    "Full functional parity, migration and runtime validation not achieved"
-  ]
+    "Remaining requested modules not integrated",
+    "Chronicler independent rewrite and complete single-assembly target not implemented",
+    "Actual Eco beta runtime, Discord and SQLite validation pending"
+  ],
+  "currentDistribution": {
+    "installationPackages": 1,
+    "mergedSources": [
+      "Sanctuary Core",
+      "Sanctuary Link (all 91 DiscordLink C# files)"
+    ],
+    "bundledOriginalBinaries": [
+      "Chronicler",
+      "MightyMooseCore",
+      "SQLite",
+      "Nito"
+    ],
+    "runtimeVerified": false,
+    "platform": "Windows x64"
+  }
 }

@@ -1,0 +1,53 @@
+{
+  "BotToken": "",
+  "DiscordServerId": 0,
+  "DiscordServerOwnerIsAdmin": false,
+  "AdminRoles": [
+    "Admin",
+    "Administrator",
+    "Moderator",
+    "Eco Admins"
+  ],
+  "ServerName": "",
+  "ServerDescription": "",
+  "ConnectionInfo": "",
+  "ChatSyncMode": "OptOut",
+  "EnableBotStatus": false,
+  "ChatChannelLinks": [],
+  "TradeFeedChannels": [],
+  "CraftingFeedChannels": [],
+  "ServerStatusFeedChannels": [],
+  "PlayerStatusFeedChannels": [],
+  "ElectionFeedChannels": [],
+  "ServerLogFeedChannels": [],
+  "UseTradeWatcherFeeds": false,
+  "ServerInfoDisplayChannels": [],
+  "WorkPartyDisplayChannels": [],
+  "ElectionDisplayChannels": [],
+  "CurrencyDisplayChannels": [],
+  "MapDisplayChannels": [],
+  "LayerDisplayChannels": [],
+  "SnippetInputChannels": [],
+  "UseLinkedAccountRole": true,
+  "UseDemographicRoles": true,
+  "DemographicReplacementRoles": [
+    {
+      "DemographicName": "everyone",
+      "RoleName": "Eco Everyone"
+    },
+    {
+      "DemographicName": "admins",
+      "RoleName": "Eco Admins"
+    }
+  ],
+  "UseSpecialtyRoles": true,
+  "UseElectedTitleRoles": true,
+  "MaxTradeWatcherDisplaysPerUser": 5,
+  "InviteMessage": "Join us on Discord!\\n[LINK]",
+  "LogLevel": "Information",
+  "BackendLogLevel": "None",
+  "EnableTraceFileLogging": false,
+  "UseVerboseDisplay": false,
+  "EmoteIconSubstitutions": [],
+  "EmbedColorHex": "#7289da"
+}
