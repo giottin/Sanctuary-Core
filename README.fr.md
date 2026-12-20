@@ -2,46 +2,43 @@
 
 [English](README.md)
 
-Suite administrative en développement pour le serveur Sanctuary sur Eco V14. Le dépôt contient une première implémentation originale ; la fusion complète demandée n’est pas encore réalisée.
+## Objectif obligatoire : un seul mod autonome
 
-## Fonctions présentes dans le code
+Sanctuary Core doit contenir l'intégralité des fonctionnalités administratives retenues, dont le moteur complet d'historique inspiré de Chronicler, dans **SanctuaryCore.dll**. Une seule installation et un seul paquet ; aucune installation séparée de Chronicler, MightyMooseCore, EasyServer, Chat Tags ou DiscordLink. Les dépendances natives nécessaires, notamment SQLite, peuvent accompagner cette DLL dans le même paquet.
 
-- Panneaux natifs dans Eco : accueil, guide des commandes Chronicler, diagnostic des assemblages chargés et journal administratif du jour.
-- Notifications individuelles : information, avertissement et fenêtre.
-- Vérification serveur du rang administrateur natif à chaque commande.
-- Journal UTC JSONL persistant, écritures sérialisées et lecture bornée.
-- Textes centralisés en français et anglais.
-- Vol administratif natif journalisé, avec affichage de son état.
+La séparation entre journal administratif et historique du monde est interne au produit : elle n'implique pas deux mods.
 
-Propriétés, lois, récupération de véhicules, nettoyage, sauvegardes, monnaies, Discord, tags et récompenses de votes restent à intégrer. Le panneau Chronicler est un guide : il ne lance aucune recherche. Aucun code ni binaire des mods tiers n’est embarqué.
+## L'alpha publiée est incomplète
 
-## Versions et validation
+**v0.1.0-alpha.1 ne remplit pas cet objectif.** Elle contient seulement panneaux d'information, notifications individuelles, vol administratif natif, journal administratif UTC et textes FR/EN. Elle n'enregistre aucun événement de gameplay et ne fournit pas `/chron`. Son ancien panneau Chronicler était un guide.
 
-Cible de compilation : Eco.ReferenceAssemblies **0.14.2.1-beta-release-1106**, .NET 10. Vous avez rapporté le fonctionnement des mods de référence en 14.2 et probablement en bêta 14.3. Cela ne certifie pas Sanctuary Core sur 14.3. Les résultats réels de compilation et de tests sont dans GitHub Actions. Aucun test de Sanctuary Core sur serveur Eco en fonctionnement n’a encore été effectué par ce projet.
+Dans le code corrigé, ce panneau signale l'absence du moteur au lieu d'inviter à exécuter des commandes inexistantes. Aucun faux résultat ni moteur minimal présenté comme Chronicler complet.
 
-## Commandes
+La suite complète reste à réaliser : propriétés, lois, objets/véhicules, Monde, nettoyage, historique complet, Chat Tags, Discord, monnaies, votes, sauvegardes, logs et inventaire des mods. Aucun retrait des exigences d'origine.
 
-- `/sanctuary home fr` : accueil (valeurs par défaut)
-- `/sanctuary chronicler fr` : guide Chronicler
-- `/sanctuary status fr` : diagnostic technique
-- `/sanctuary journal fr` : 50 dernières entrées du jour UTC
-- `/sanctuaryfly fr` : vol administratif natif
-- `/sanctuarynotice Joueur, info, Message, fr` : modes info, warning, popup
+## Blocage actuel de la fusion du code original
 
-La langue peut être fr ou en. Seul un administrateur Eco connecté peut invoquer ces commandes. Les tags et rôles Discord n’accordent aucun accès. La syntaxe en jeu et l’affichage client restent à valider sur un serveur réel.
+Les ZIP Chronicler fournis contiennent des DLL, pas ses sources C#. L'auteur décrit son projet Eco comme closed source. La documentation publique ne remplace pas le code ni les droits de modification/fusion/redistribution. Les sources/règles de redistribution d'EasyServer, NidToolbox et Discord Popup ne sont pas établies non plus.
 
-## Installation expérimentale
+Le chemin acceptable est une intégration de sources réutilisables sous leurs conditions, ou une réimplémentation originale complète vérifiée fonction par fonction. Un emballage de DLL historiques ou un guide de commandes ne vaut pas une intégration achevée.
 
-Utiliser uniquement un artefact dont la compilation a réussi, sur un serveur de test sauvegardé. Extraire son dossier Mods à la racine du serveur, redémarrer puis utiliser `/sanctuary`. Cette première version ne remplace pas encore les mods de référence : ne pas les retirer lors de cette installation.
+Voir [Chronicler intégré](docs/CHRONICLER.md), [architecture](docs/ARCHITECTURE.md), [matrice](docs/FEATURE_MATRIX.md), [licences](docs/LICENSE_AUDIT.md) et [contrat de distribution](config/distribution-contract.json).
 
-Mise à jour : arrêter le serveur, sauvegarder Storage/Mods/SanctuaryCore, remplacer SanctuaryCore.dll puis redémarrer. Désinstallation : arrêter le serveur et retirer Mods/SanctuaryCore/SanctuaryCore.dll. Les journaux sont conservés ; aucune suppression automatique.
+## Compilation et état de validation
 
-Stockage : Storage/Mods/SanctuaryCore/Audit/YYYY-MM-DD.jsonl. Une erreur de journalisation préalable bloque l’envoi. Un envoi suivi d’un échec de journalisation est considéré incertain et jamais renvoyé automatiquement. Le contenu des messages n’est pas enregistré. Aucun token Discord ni paramètre de service externe requis dans cette première version.
+Références : Eco.ReferenceAssemblies 0.14.2.1-beta-release-1106, .NET 10. Les vérifications GitHub Actions du socle ont réussi sous Linux/Windows (16 contrôles de stockage/localisation). Cela ne valide ni une intégration complète ni le jeu sur la bêta 14.3. Les références Eco portent des annotations Windows.
 
-## Compilation et contributions
+Le workflow ne doit plus publier cette base comme remplacement autonome : la publication est bloquée tant que le contrat d'intégration reste incomplet. Les artefacts de développement portent leur manifeste d'état. Aucun binaire tiers ou DLL Eco n'est committé ni redistribué sans droits établis.
 
-Le développement et les vérifications s’effectuent dans GitHub Actions. Le projet src/SanctuaryCore/SanctuaryCore.csproj utilise les références officielles NuGet, exclues de la distribution. Le programme tests/SanctuaryCore.Tests/SanctuaryCore.Tests.csproj teste le vrai stockage du journal, sans simulation d’Eco.
+## Commandes réellement présentes dans le socle
 
-Consulter [l’audit](docs/SOURCE_AUDIT.md), [la matrice](docs/FEATURE_MATRIX.md), [les dépendances](docs/DEPENDENCIES.md) et [les licences](docs/LICENSE_AUDIT.md). Ne pas ajouter de DLL propriétaires, de code tiers sans droits ou de secrets. Aucune licence globale open source n’est encore choisie.
+- `/sanctuary home fr` : état et commandes du socle.
+- `/sanctuary chronicler fr` : état explicite « non intégré », aucune recherche.
+- `/sanctuary status fr` : versions et assemblages chargés.
+- `/sanctuary journal fr` : 50 dernières entrées administratives du jour UTC.
+- `/sanctuarynotice Joueur, info, Message, fr` : modes info, warning, popup.
+- `/sanctuaryfly fr` : vol administratif natif.
 
-Compilation vérifiée avec le vol : https://github.com/giottin/Sanctuary-Core/actions/runs/49173193095 — compilation Linux/Windows et seize contrôles de stockage/localisation réussis. Les annotations Windows des références Eco restent signalées ; aucun test sur serveur Eco en jeu.
+Un administrateur Eco connecté est requis. Langues fr/en. Le journal est dans Storage/Mods/SanctuaryCore/Audit ; ce n'est pas une base Chronicler. Aucune migration d'anciens historiques implémentée, aucun historique effacé.
+
+L'ancienne [alpha](https://github.com/giottin/Sanctuary-Core/releases/tag/v0.1.0-alpha.1) reste une preuve du socle initial, pas le mod autonome demandé.

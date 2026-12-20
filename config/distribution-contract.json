@@ -1,0 +1,56 @@
+{
+  "product": "Sanctuary Core",
+  "target": {
+    "installationPackages": 1,
+    "managedEntryAssembly": "SanctuaryCore.dll",
+    "separatelyInstalledAdministrativeMods": [],
+    "nativeRuntimeDependenciesPermitted": [
+      "SQLite"
+    ]
+  },
+  "currentStatus": "incomplete-foundation-not-a-standalone-replacement",
+  "requiredCapabilities": [
+    "central-native-interface",
+    "native-permissions",
+    "properties",
+    "laws",
+    "objects-and-vehicle-recovery",
+    "world-tools",
+    "cleanup",
+    "full-gameplay-history",
+    "currencies",
+    "notifications-and-scheduling",
+    "chat-tags",
+    "discord-link-and-popup",
+    "vote-rewards",
+    "administration",
+    "backups",
+    "server-logs",
+    "installed-mod-inventory",
+    "french-and-english"
+  ],
+  "incompleteCapabilities": [
+    "central-native-interface",
+    "properties",
+    "laws",
+    "objects-and-vehicle-recovery",
+    "world-tools",
+    "cleanup",
+    "full-gameplay-history",
+    "currencies",
+    "notifications-and-scheduling",
+    "chat-tags",
+    "discord-link-and-popup",
+    "vote-rewards",
+    "administration",
+    "backups",
+    "server-logs",
+    "installed-mod-inventory",
+    "french-and-english"
+  ],
+  "blockers": [
+    "Chronicler source and modification/merging/redistribution rights not obtained",
+    "Source and redistribution terms unresolved for other reference components",
+    "Full functional parity, migration and runtime validation not achieved"
+  ]
+}

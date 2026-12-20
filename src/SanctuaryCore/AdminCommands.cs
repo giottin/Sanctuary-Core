@@ -24,7 +24,7 @@ public static class AdminCommands
             string content = section switch
             {
                 "home" => Texts.Get("home", language),
-                "chronicler" => Texts.Get("chronicler", language),
+                "chronicler" => Texts.Get("history-unavailable", language),
                 "status" => "Sanctuary Core " + typeof(AdminCommands).Assembly.GetName().Version + "\nEco.Gameplay " +
                     typeof(User).Assembly.GetName().Version + "\n.NET " + Environment.Version + "\n" +
                     string.Join("\n", AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName())

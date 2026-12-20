@@ -46,7 +46,7 @@ try
     foreach (string language in new[] { "fr", "en" })
     {
         Check(Texts.Get("home", language).Contains('\n'), "localized line breaks " + language);
-        Check(Texts.Get("chronicler", language).Contains("/chron mylocation 5 2"), "documented guide example " + language);
+        Check(!string.IsNullOrWhiteSpace(Texts.Get("history-unavailable", language)), "localized missing-history status " + language);
         Check(!string.IsNullOrWhiteSpace(Texts.Get("denied", language)), "localized access denial " + language);
     }
     Console.WriteLine($"{checks} checks passed. No Eco server behavior was simulated or tested.");

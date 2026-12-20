@@ -1,9 +1,9 @@
 name: Build and verify experimental module
 on:
   push:
-    paths: ["src/**", "tests/**", ".github/workflows/**"]
+    paths: ["src/**", "tests/**", "config/distribution-contract.json", ".github/workflows/**"]
   pull_request:
-    paths: ["src/**", "tests/**", ".github/workflows/**"]
+    paths: ["src/**", "tests/**", "config/distribution-contract.json", ".github/workflows/**"]
   workflow_dispatch:
     inputs:
       publish:
@@ -51,6 +51,7 @@ jobs:
               z.write(dll, 'Mods/SanctuaryCore/SanctuaryCore.dll')
               for name in ['README.md', 'README.fr.md', 'THIRD_PARTY_NOTICES.md']:
                   z.write(name, name)
+              z.write('config/distribution-contract.json', 'config/distribution-contract.json')
               for doc in Path('docs').glob('*.md'):
                   z.write(doc, str(doc))
           with ZipFile(archive) as z:
@@ -81,6 +82,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Refuse publication of an incomplete standalone replacement
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          contract = json.loads(Path('config/distribution-contract.json').read_text())
+          missing = contract.get('incompleteCapabilities')
+          if not isinstance(missing, list) or missing:
+              raise SystemExit('Unified Sanctuary Core integration is incomplete; publication blocked: ' + str(missing))
+          if contract.get('blockers'):
+              raise SystemExit('Unresolved integration blockers: ' + str(contract['blockers']))
+          PY
       - name: Publish only after both verification jobs succeed
         env:
           GH_TOKEN: ${{ github.token }}

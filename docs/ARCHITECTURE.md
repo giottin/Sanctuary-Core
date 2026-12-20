@@ -1,21 +1,31 @@
-# Architecture actuelle
+# Architecture cible corrigée : une seule entité
 
-Une DLL originale SanctuaryCore, compilée pour net10.0 avec les références officielles Eco 14.2.1. Aucun composant tiers fusionné ou chargé par réflexion. Aucun site externe ni bot dans cette première version.
+## Contrat utilisateur
 
-## Composants effectivement présents
+Un projet global, une DLL gérée principale SanctuaryCore.dll, une interface administrative et un seul paquet d'installation. Tous les modules retenus doivent fonctionner sans installation séparée des anciens mods. SQLite et ses composants natifs peuvent être des bibliothèques techniques du même paquet ; ils ne constituent pas une deuxième suite administrative.
 
-- AdminCommands : enregistrement de commandes Eco, autorisation native à chaque invocation, panneaux natifs et notifications. Les actions entrantes ne partagent aucune permission basée sur un rôle Discord ou un tag.
-- Texts : catalogue de textes FR/EN pour le périmètre implémenté. Le diagnostic utilise des noms techniques conservés.
-- AuditJournal : journal JSONL quotidien UTC, identifiants StrangeId, écritures sérialisées et flush disque. Lecture des 256 derniers Kio, au maximum 100 entrées, sans chargement du fichier entier.
-- SanctuaryCore.Tests : programme de tests du vrai stockage et de la localisation ; aucune dépendance au runtime Eco.
-- build.yml : compilation Linux/Windows, tests, ZIP de notre seule DLL, documentation et empreinte SHA-256.
+Ne pas confondre « une seule installation » et « un guide qui appelle des commandes d'autres mods ». Le moteur d'historique doit enregistrer et interroger les événements depuis le produit lui-même.
 
-## Limites et frontières
+## Modules internes requis
 
-L’interface est actuellement une fenêtre native à contenu textuel sélectionnée par commande, pas encore les treize onglets administratifs. Le guide Chronicler n’exécute pas de commandes. Le diagnostic liste des assemblages chargés, pas un inventaire exhaustif des mods, ni leur état fonctionnel. Le journal administratif n’est ni la base Chronicler ni un registre transactionnel de monnaie.
+Interface ; autorisations natives ; propriétés ; lois ; objets/véhicules ; Monde/météo/temps/météorite/pollution ; nettoyage ; historique de gameplay complet ; monnaies ; notifications/planification ; Chat Tags ; Discord/liaisons/rôles/Popup ; votes ; administration ; sauvegardes ; logs ; inventaire des mods ; localisation.
 
-La notification enregistre une intention avant envoi et un résultat après. Un défaut d’écriture initial empêche l’envoi ; un défaut après livraison produit une issue incertaine, sans renvoi automatique. Un crash après intention nécessite un rapprochement humain ; aucune garantie de livraison exactement une fois n’est revendiquée. Le texte du message n’est jamais écrit dans le journal.
+Le journal administratif et l'historique de gameplay sont des services distincts du même produit. Cette séparation ne justifie aucune installation externe.
 
-## Extension prévue
+## État du code
 
-Les modules Propriétés, Lois, Objets, Monde, Nettoyage, Monnaies, Votes, Chat Tags, Discord, Sauvegardes et journalisation des logs Eco nécessitent leurs adaptateurs réels. Chaque adaptateur devra disposer de permissions natives, confirmations et contrôles de cohérence propres ; les opérations du monde doivent respecter le thread Eco. Aucune classe fictive ni adaptateur vide n’est ajouté pour les représenter.
+Seul le socle AdminCommands, Texts et AuditJournal existe aujourd'hui. La capture des événements, SQLite et les recherches de gameplay ne sont pas intégrés. L'alpha 0.1.0 ne doit pas être présentée comme une réalisation de l'architecture cible.
+
+Le panneau de développement indique cette absence. Aucun adaptateur vide, fausse requête ou redirection vers /chron externe ne vaut une implémentation.
+
+## Conditions d'intégration et distribution
+
+Reprendre uniquement du code dont les sources et droits de réutilisation sont établis ; conserver crédits et licences. La fusion binaire à l'aveugle de DLL sans droits ni test ne constitue pas une recompilation maintenable. À défaut de sources autorisées, réimplémenter intégralement et comparer les fonctionnalités réelles.
+
+Le contrat config/distribution-contract.json répertorie les capacités encore absentes. Une release de remplacement ne peut être publiée tant qu'elles sont incomplètes. Le ZIP de développement contient ce manifeste, notre DLL et la documentation ; aucune bibliothèque Eco embarquée.
+
+L'indicateur déclaratif n'est pas une preuve de parité : l'intégration doit aussi posséder code fonctionnel, compilation, tests adaptés et état de validation en jeu explicitement documenté. Les assertions de publication actuelles empêchent de republier le socle comme la suite autonome.
+
+## Persistance et migration
+
+Préserver les bases d'historiques existantes. Établir le schéma réel et la correspondance des identités avant import ; ne pas inventer une migration à partir des seuls noms de commandes. Garantir un écrivain par base et un propriétaire de chaque capture, relais, annonce, nettoyage ou récompense afin d'éviter les doublons.
