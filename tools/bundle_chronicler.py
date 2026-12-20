@@ -7,6 +7,7 @@ from pathlib import Path, PurePosixPath
 import urllib.request
 import urllib.error
 import time
+import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,6 +87,13 @@ def prepare():
         print(source["name"], source["sha256"], flush=True)
         for path, _ in entries(data):
             print("  " + path, flush=True)
+        if source["name"] == "Chronicler":
+            reference = ROOT / ".build/reference"
+            reference.mkdir(parents=True, exist_ok=True)
+            for original, content in entries(data):
+                base = PurePosixPath(original).name
+                if base.lower() in ("system.data.sqlite.dll", "sqlite.interop.dll"):
+                    (reference / base).write_bytes(content)
         if source["name"] == "MightyMooseCore":
             matches = [content for name, content in entries(data)
                        if PurePosixPath(name).name.lower() == "mightymoosecore.dll"]
@@ -108,7 +116,7 @@ def package():
             return
         if name.lower().endswith(".dll"):
             base = PurePosixPath(name).name.lower()
-            if base.startswith("eco.") and base not in ("eco.nid.core.dll", "eco.nid.chattags.dll"):
+            if base.startswith(("eco.", "ecoserver.", "strangecloud.")):
                 raise ValueError("Eco game binaries must never be redistributed: " + name)
             if base in dlls:
                 other = dlls[base]
@@ -130,10 +138,35 @@ def package():
     if not main.is_file():
         raise ValueError("SanctuaryCore.dll was not built")
     add("Mods/SanctuaryCore/SanctuaryCore.dll", main.read_bytes(), "compiled Sanctuary Core + Sanctuary Link")
-    for dll in sorted(output.glob("*.dll")):
-        if dll.name == "SanctuaryCore.dll" or dll.name.lower().startswith("eco."):
+    assets = json.loads((ROOT / "src/SanctuaryCore/obj/project.assets.json").read_text())
+    target = next(iter(assets["targets"].values()))
+    by_id = {key.rsplit("/", 1)[0].lower(): key for key, value in target.items() if value.get("type") == "package"}
+    project = ET.parse(ROOT / "src/SanctuaryCore/SanctuaryCore.csproj")
+    roots = [node.attrib["Include"].lower() for node in project.iter("PackageReference")
+             if node.attrib["Include"].lower() != "eco.referenceassemblies"]
+    queue = list(roots)
+    included_packages = set()
+    allowed_dlls = set()
+    while queue:
+        identity = queue.pop()
+        if identity in included_packages:
             continue
-        add("Mods/SanctuaryCore/Dependencies/" + dll.name, dll.read_bytes(), "restored build dependency")
+        if identity == "eco.referenceassemblies" or identity.startswith("strangecloud"):
+            raise ValueError("Build-only Eco dependency entered runtime closure")
+        included_packages.add(identity)
+        entry = target[by_id[identity]]
+        queue.extend(dependency.lower() for dependency in entry.get("dependencies", {}))
+        for runtime_path in entry.get("runtime", {}):
+            if runtime_path.lower().endswith(".dll"):
+                allowed_dlls.add(PurePosixPath(runtime_path).name)
+    for name in sorted(allowed_dlls):
+        dll = output / name
+        if not dll.is_file():
+            raise ValueError("Required NuGet runtime dependency missing: " + name)
+        add("Mods/SanctuaryCore/Dependencies/" + name, dll.read_bytes(), "NuGet runtime closure")
+    ignored = sorted(d.name for d in output.glob("*.dll")
+                     if d.name not in allowed_dlls and d.name != "SanctuaryCore.dll")
+    print("Excluded build-only files: " + ", ".join(ignored))
     if not REQUIRED.issubset(dlls):
         raise ValueError("Missing embedded dependencies: " + str(REQUIRED - dlls.keys()))
     if "discordlink.dll" in dlls:
@@ -145,7 +178,7 @@ def package():
     assets = json.loads((ROOT / "src/SanctuaryCore/obj/project.assets.json").read_text())
     packages = []
     for identity, library in assets["libraries"].items():
-        if library.get("type") != "package" or identity.lower().startswith("eco."):
+        if library.get("type") != "package" or identity.rsplit("/", 1)[0].lower() not in included_packages:
             continue
         name, version = identity.rsplit("/", 1)
         packages.append({"id": name, "version": version, "source": "https://www.nuget.org/packages/" + identity})

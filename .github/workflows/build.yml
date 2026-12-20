@@ -38,6 +38,9 @@ jobs:
         run: dotnet build src/SanctuaryCore/SanctuaryCore.csproj --configuration Release --no-restore
       - name: Verify Sanctuary Link is compiled into our assembly
         run: dotnet run --project tools/SanctuaryCore.VerifyAssembly/SanctuaryCore.VerifyAssembly.csproj --configuration Release -- src/SanctuaryCore/bin/Release/net10.0/SanctuaryCore.dll
+      - name: Exercise the original SQLite native Windows provider
+        if: runner.os == 'Windows'
+        run: dotnet run --project tools/SanctuaryCore.VerifySQLite/SanctuaryCore.VerifySQLite.csproj --configuration Release
       - name: Package one installation archive with complete Chronicler binaries
         if: runner.os == 'Linux'
         shell: bash
