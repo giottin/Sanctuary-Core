@@ -5,6 +5,8 @@ import io
 import json
 from pathlib import Path, PurePosixPath
 import urllib.request
+import urllib.error
+import time
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,8 +26,16 @@ def acquire(source):
     path = CACHE / source["file"]
     if not path.exists():
         request = urllib.request.Request(source["url"], headers={"User-Agent": "SanctuaryCore-Bundle/0.1"})
-        with urllib.request.urlopen(request, timeout=120) as response:
-            data = response.read(64 * 1024 * 1024 + 1)
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(request, timeout=90) as response:
+                    data = response.read(64 * 1024 * 1024 + 1)
+                break
+            except (urllib.error.URLError, TimeoutError):
+                if attempt == 3:
+                    raise
+                print("Temporary download failure, retrying " + source["name"], flush=True)
+                time.sleep(2 ** attempt)
         if len(data) > 64 * 1024 * 1024:
             raise ValueError("Archive exceeds size limit")
         if digest(data).lower() != source["sha256"].lower():
@@ -132,6 +142,26 @@ def package():
                  "docs/RELEASE_NOTES_0.1.0-alpha.2.md", "vendor/SanctuaryLink/UPSTREAM.md",
                  "vendor/SanctuaryLink/LICENSE.txt", "config/distribution-contract.json"]:
         add(path, (ROOT / path).read_bytes(), "repository")
+    assets = json.loads((ROOT / "src/SanctuaryCore/obj/project.assets.json").read_text())
+    packages = []
+    for identity, library in assets["libraries"].items():
+        if library.get("type") != "package" or identity.lower().startswith("eco."):
+            continue
+        name, version = identity.rsplit("/", 1)
+        packages.append({"id": name, "version": version, "source": "https://www.nuget.org/packages/" + identity})
+        for folder in assets["packageFolders"]:
+            package_root = Path(folder) / library["path"]
+            if not package_root.is_dir():
+                continue
+            for notice in package_root.rglob("*"):
+                if not notice.is_file() or not notice.name.lower().startswith(("license", "notice", "third-party-notices")):
+                    continue
+                if notice.suffix.lower() not in ("", ".txt", ".md"):
+                    continue
+                add("licenses/packages/" + identity + "/" + notice.relative_to(package_root).as_posix(),
+                    notice.read_bytes(), "NuGet:" + identity)
+            break
+    add("licenses/NUGET-PACKAGES.json", json.dumps(packages, indent=2).encode(), "NuGet restore metadata")
     manifest = {
         "package": "SanctuaryCore-0.1.0-alpha.2-Windows-x64",
         "scope": "Sanctuary Link compiled into SanctuaryCore.dll; full unchanged Chronicler engine and Core bundled",

@@ -117,13 +117,14 @@ namespace Eco.Plugins.DiscordLink
                 DiscordIntents intents = DLConstants.REQUESTED_INTENTS.Aggregate((current, next) => current | next);
                 IServiceCollection services = new ServiceCollection();
                 services.AddDiscordClient(DiscordLinkConfig.BotToken, intents);
-                services.AddOrReplace<IGatewayController, ReconnectingGatewayController>(ServiceLifetime.Singleton);
+                // The pinned DSharpPlus gateway performs reconnection itself.
                 services.Configure<RestClientOptions>(options => { });
                 services.Configure<ShardingOptions>(options => { });
                 services.Configure<DiscordConfiguration>(options => { });
                 services.Configure<GatewayClientOptions>(options =>
                 {
                     options.Intents = intents;
+                    options.MaxReconnects = uint.MaxValue;
                 });
                 services.ConfigureEventHandlers
                 (
