@@ -1,11 +1,11 @@
-# Migration vers le mod unique
+# Installation et données existantes
 
-La cible est une seule installation Sanctuary Core et la suppression du besoin d'installer séparément les anciens mods administratifs. Les recommandations de conserver les anciens mods concernaient uniquement l'alpha incomplète, pas l'architecture finale.
+Alpha.2 réunit Sanctuary Core, Sanctuary Link et les binaires Chronicler/Core dans un seul paquet. [Procédure](INSTALLATION_BUNDLE.md).
 
-Aucune migration opérationnelle n'existe dans 0.1.0-alpha.1. Cette version ne peut donc pas encore remplacer Chronicler ni conserver seule la collecte d'événements. Ne pas supprimer leurs données. Le journal JSONL initial n'est pas la base de gameplay.
+Arrêter et sauvegarder le serveur avant remplacement. Retirer les anciennes copies des DLL incluses, y compris DiscordLink.dll, pour empêcher le double chargement. Conserver les configurations et Storage. Les emplacements d’origine Chronicler et DiscordLink restent utilisés ; aucune conversion ni suppression automatique de base n’est effectuée.
 
-Avant une future bascule complète : sauvegarder les bases/configurations, inventorier les autres consommateurs de MightyMooseCore/NidToolbox, vérifier schémas et identités sur copies de test, importer sans pertes, vérifier les historiques après redémarrage, puis désactiver les anciens enregistreurs. Aucun accès concurrent incompatible aux bases.
+Ne pas retirer les autres mods dont les fonctions ne sont pas incluses dans cette alpha. Si d’autres mods consomment MightyMooseCore, conserver une seule copie compatible du Core et de ses dépendances.
 
-Les comptes Discord liés, tags, monnaies et historiques doivent être préservés. Un seul propriétaire par flux/bot/tâche/récompense. Le retrait des anciens mods ne pourra être documenté comme procédure valide qu'une fois le remplaçant complet construit et vérifié.
+Après installation, vérifier les erreurs de chargement, l’accès à une ancienne recherche et l’enregistrement d’un événement nouveau. Pour Discord, vérifier le maintien des liaisons, la réception du chat et les rôles. N’utiliser qu’un client pour le token du bot.
 
-Le blocage de source et les capacités manquantes sont dans CHRONICLER.md, LICENSE_AUDIT.md et config/distribution-contract.json. Aucun ancien mod ne devient une dépendance finale par défaut.
+Une future réécriture Chronicler devra définir et tester sa compatibilité avec les données existantes avant de remplacer le moteur actuel.

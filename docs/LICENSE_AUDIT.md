@@ -1,36 +1,21 @@
-# Audit des licences
+# Sources, licences et provenance
 
-Audit initial du 13 décembre 2026. Aucune autorisation de fusion ou redistribution ne découle du seul accès public à un mod. Ce document consigne les preuves disponibles et les points non résolus ; il ne constitue pas un avis juridique.
+## Sanctuary Link
 
-| Composant | Preuve observée | Décision actuelle |
-|---|---|---|
-| EasyServer 3.4 | DLL et guide dans le ZIP, aucun fichier de licence identifiable | Ne pas copier le guide ni la DLL ; obtenir les conditions officielles avant adaptation |
-| Chronicler 1.12.0 | DLL, modèle, dépendances et notes ; aucun fichier de licence identifiable | Aucune fusion/redistribution ; établir droits, sources disponibles et limites d’inspection |
-| MightyMooseCore 1.5.0 | DLL et dépendances Nito ; aucun fichier de licence identifiable | Vérifier les droits propres au cœur et séparément ceux de chaque dépendance |
-| NidToolbox Chat Tags | DLL seule | Aucun droit de copie établi ; identifier cœur requis et licences |
-| Discord Popup | DLL seule | Aucun droit de copie établi ; demander une autorisation ou étudier une réimplémentation indépendante |
-| DiscordLink | LICENSE.txt officiel contient GNU AGPL version 3 | Réutilisation envisageable sous ses conditions, après examen de la combinaison et des éventuelles mentions par fichier |
-| Eco SDK / serveur | Compilation distante validée avec Eco.ReferenceAssemblies 0.14.2.1-beta-release-1106 | Références de compilation uniquement ; ne pas committer ni redistribuer les DLL Eco |
-| SQLite et Nito | Noms de DLL observés ; provenance/version/licences non encore rapprochées | Ne pas embarquer avant inventaire précis et notices |
-| No More Books | Exclu par le cahier des charges | Aucune inspection supplémentaire ni intégration |
+Sources intégrales obtenues de Eco-DiscordLink/EcoDiscordPlugin, révision d762dbd0dea2cb1e89d53193f5e6cfb59dd5d676. Le dépôt upstream contient GNU AGPL version 3. Les 91 fichiers C# sont conservés dans vendor/SanctuaryLink/Source et repris dans la compilation SanctuaryCore.dll. La licence complète et les crédits des auteurs sont conservés ; les adaptations sont documentées dans UPSTREAM.md.
 
-Source licence DiscordLink : https://github.com/Eco-DiscordLink/EcoDiscordPlugin/blob/develop/LICENSE.txt
+Sanctuary Core et son intégration Sanctuary Link utilisent AGPL v3. Les sources adaptées, les projets et les scripts de compilation sont publics et joints à la release. /sanctuarysource est accessible aux joueurs.
 
-## Conditions avant réutilisation
+## Fichiers binaires fournis
 
-- Épingler la révision exacte des sources et conserver les textes de licence et mentions des auteurs.
-- Vérifier les obligations de fourniture du code correspondant, y compris pour un service réseau modifié, avant de distribuer ou exploiter du code AGPL adapté.
-- Ne pas déclarer l’ensemble MIT ; aucune licence globale n’est choisie à ce stade.
-- Un dépôt privé ne dispense pas de respecter les droits des tiers.
-- Ne pas supposer que la licence des documents MightyMoose couvre les DLL Chronicler ou MightyMooseCore.
-- Ne pas confondre permission d’utilisation sur serveur, droit d’inspection, droit de modification et droit de redistribution.
-- Une réimplémentation éventuelle doit utiliser des exigences fonctionnelles et des API Eco documentées, sans transcription de code non autorisé.
+L’utilisateur demande explicitement de recopier les fichiers Chronicler et leurs dépendances dans le paquet Sanctuary Core. Le script télécharge les archives officielles correspondant exactement aux empreintes des ZIP fournis. Le manifeste identifie leur origine et leur contenu ; les moteurs Chronicler/Core restent inchangés.
 
-## État de publication
+Cette copie binaire ne fournit pas les C# d’origine et ne transforme pas ces composants en code écrit par Sanctuary. Aucun droit des auteurs tiers n’est réattribué, aucune licence AGPL de DiscordLink n’est présentée comme celle des binaires Chronicler/Core. Les attributions et fichiers fournis sont conservés.
 
-Aucun binaire tiers, source dérivée ou bibliothèque Eco dans le dépôt. Une alpha de code original a été publiée ; elle ne contient pas les modules tiers et ne satisfait pas encore l’installation unique complète. La fusion des composants tiers et le choix final de licence restent bloqués par les droits non établis. Les auteurs de référence identifiés dans DiscordLink.csproj sont MonzUn, R3sist3nt et Spoffy ; les attributions des autres mods restent à vérifier auprès des sources officielles.
+Une réécriture indépendante de l’historique reste une étape technique distincte, à spécifier avant implémentation.
 
+## Dépendances
 
-## Correction de la cible d’intégration
+Les références Eco officielles servent seulement à compiler ; les DLL du jeu sont exclues de la distribution. Les dépendances NuGet conservent leurs licences propres. Les versions, hashes d’archives et preuves de restauration sont disponibles dans le projet, audit/sources.json et les artefacts CI.
 
-La cible est une seule SanctuaryCore.dll contenant tous les modules retenus, sans installation distincte de Chronicler ou MightyMooseCore. Cette exigence ne donne pas les sources ou les droits manquants. Le [profil public de l’auteur](https://se.linkedin.com/in/daniel-bengtsson-2ba49498) décrit Eco Chronicler comme un projet à code fermé. Aucun source Chronicler ni droit de modification/fusion/redistribution n’a été obtenu. Une alternative indépendante doit atteindre la totalité du périmètre fonctionnel retenu ; un journal générique réduit ne constitue pas un remplacement.
+EasyServer, Nid Chat Tags et Discord Popup ne sont pas encore inclus dans alpha.2. No More Books reste totalement exclu.
