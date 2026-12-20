@@ -47,6 +47,11 @@ jobs:
         run: |
           python3 tools/bundle_chronicler.py package
           git archive --format=zip --output=dist/SanctuaryCore-v0.1.0-alpha.2-CorrespondingSource.zip HEAD
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile('dist/SanctuaryCore-v0.1.0-alpha.2-CorrespondingSource.zip', 'a') as source:
+              source.write('src/SanctuaryCore/packages.lock.json', 'src/SanctuaryCore/packages.lock.json')
+          PY
           cd dist
           sha256sum SanctuaryCore-v0.1.0-alpha.2-CorrespondingSource.zip >> SHA256SUMS.txt
       - name: Retain experimental archive and dependency lock evidence

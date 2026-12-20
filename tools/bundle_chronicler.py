@@ -171,7 +171,7 @@ def package():
         raise ValueError("Missing embedded dependencies: " + str(REQUIRED - dlls.keys()))
     if "discordlink.dll" in dlls:
         raise ValueError("Sanctuary Link must compile into SanctuaryCore.dll")
-    for path in ["LICENSE.txt", "THIRD_PARTY_NOTICES.md", "docs/INSTALLATION_BUNDLE.md",
+    for path in ["LICENSE.txt", "THIRD_PARTY_NOTICES.md", "README.md", "README.fr.md", "docs/INSTALLATION_BUNDLE.md",
                  "docs/RELEASE_NOTES_0.1.0-alpha.2.md", "vendor/SanctuaryLink/UPSTREAM.md",
                  "vendor/SanctuaryLink/LICENSE.txt", "config/distribution-contract.json"]:
         add(path, (ROOT / path).read_bytes(), "repository")

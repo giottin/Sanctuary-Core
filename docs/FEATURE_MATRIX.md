@@ -1,5 +1,11 @@
 # Matrice des fonctionnalités
 
+## Mise à jour alpha.2
+
+Sanctuary Link reprend les 91 fichiers C# DiscordLink et compile son moteur dans SanctuaryCore.dll. Chronicler 1.12.0, Core 1.5.0, SQLite et les fichiers d’origine sont embarqués dans le même paquet. Ces deux changements remplacent la situation de l’alpha initiale décrite ci-dessous. Le moteur historique n’est pas encore réécrit dans notre assembly. Les autres intégrations du tableau restent à réaliser. Voir INSTALLATION_BUNDLE.md et RELEASE_NOTES_0.1.0-alpha.2.md.
+
+## Périmètre et état initial
+
 État au 13 décembre 2026. Décision fonctionnelle et état technique sont distincts. Un premier périmètre original est implémenté : panneaux natifs accueil/diagnostic/journal et état explicite de l’historique absent et notifications individuelles, avec journal JSONL et textes FR/EN. Compilation Linux/Windows et seize contrôles de stockage/localisation réussis. Aucun test en jeu effectué. Les autres intégrations ci-dessous ne sont pas livrées. Les lignes ci-dessous restent dans le périmètre même lorsqu’elles sont bloquées.
 
 | Module / fonction | Décision demandée | Réutilisation / validation restante |
