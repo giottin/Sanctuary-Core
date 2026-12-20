@@ -1,13 +1,37 @@
-# Sanctuary Core 0.1.0-alpha.1 — notes préparées
+# Sanctuary Core 0.1.0-alpha.1
 
-Première version expérimentale originale, pas la suite administrative complète. Cette page ne signifie pas qu’une GitHub Release a été publiée.
+Release publiée : https://github.com/giottin/Sanctuary-Core/releases/tag/v0.1.0-alpha.1
 
-Fonctions : panneaux natifs accueil/guide Chronicler/diagnostic/journal, notifications individuelles, vol administratif natif, journal UTC durable et textes FR/EN. Administrateur Eco connecté requis, contrôlé côté serveur à chaque commande.
+Première préversion expérimentale pour essais sur un serveur bêta sauvegardé.
 
-Compilation contre Eco.ReferenceAssemblies 0.14.2.1-beta-release-1106 et seize contrôles du journal/localisation réussis sur Linux et Windows. API Eco annotée Windows ; aucun test sur serveur Eco en jeu et bêta 14.3 non certifiée.
+### Téléchargement et installation
 
-Restent à intégrer : propriétés, lois, véhicules, invisibilité, Monde/nettoyage, sauvegardes, monnaies, votes, Chat Tags et Discord. Le guide Chronicler ne lance aucune recherche. Le diagnostic d’assemblages n’est pas un inventaire exhaustif des mods. Aucun code/binaire tiers ni DLL Eco dans le ZIP.
+Télécharger **SanctuaryCore-v0.1.0-alpha.1-Eco14.2.1.zip** dans les fichiers joints, puis vérifier son empreinte avec **SHA256SUMS.txt**. Les archives « Source code » ne sont pas le paquet d’installation.
 
-Installation : serveur de test sauvegardé ; extraire Mods à sa racine, redémarrer puis /sanctuary. Ne pas retirer les mods de référence. Journal : Storage/Mods/SanctuaryCore/Audit.
+1. Arrêter le serveur de test et conserver une sauvegarde.
+2. Extraire le dossier **Mods** du ZIP à la racine du serveur : **Mods/SanctuaryCore/SanctuaryCore.dll**.
+3. Redémarrer puis utiliser **/sanctuary** avec un compte administrateur Eco.
 
-Licences de réutilisation tiers encore à vérifier. Aucune licence globale open source revendiquée. Le workflow de publication préparé attend l’approbation spécifique exigée par le contrôle automatique.
+Conserver les mods de référence : cette première version ne les remplace pas encore.
+
+### Fonctions disponibles
+
+- Panneaux natifs : accueil, guide Chronicler, diagnostic des assemblages et journal administratif.
+- Notifications individuelles : information, avertissement et fenêtre.
+- Vol administratif natif : **/sanctuaryfly fr**.
+- Journal persistant UTC et textes français/anglais.
+- Vérification du rang administrateur natif côté serveur à chaque commande.
+
+Le panneau Chronicler est un guide ; les recherches restent celles du mod Chronicler installé.
+
+### Vérifications et compatibilité
+
+Compilation réussie sous Linux et Windows, avec les seize contrôles du journal et de la localisation. [Exécution de publication](https://github.com/giottin/Sanctuary-Core/actions/runs/50670114644).
+
+Références de compilation : **Eco 0.14.2.1-beta-release-1106**, .NET 10. Les API Eco portent des annotations Windows. Aucun test de cette DLL sur serveur Eco en jeu : **la compatibilité de votre bêta 14.3 reste à vérifier par cet essai**.
+
+### Périmètre restant
+
+Propriétés, lois, récupération de véhicules, invisibilité, Monde/nettoyage, sauvegardes, monnaies, votes, Chat Tags et Discord restent à intégrer. Cette alpha constitue le premier module de la future suite.
+
+Aucun binaire de mod tiers ni bibliothèque Eco dans le ZIP. Les licences de réutilisation des intégrations restent à vérifier. Journal : **Storage/Mods/SanctuaryCore/Audit**.
