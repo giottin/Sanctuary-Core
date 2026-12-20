@@ -1,11 +1,31 @@
-# Chronicler
+# Historique de gameplay intégré à Sanctuary Core
 
-Archive de référence 1.12.0, dépendance déclarée MightyMooseCore 1.5.0, cible déclarée Eco 0.14.0.0. Le retour utilisateur rapporte un fonctionnement en 14.2 et probablement bêta 14.3 ; il ne remplace pas une validation de notre adaptateur. Les deux ZIP fournis sont identiques selon SHA-256.
+## Cible obligatoire
 
-Chronicler doit rester le système d’historiques de gameplay. Le journal administratif Sanctuary Core est distinct. Les événements économiques Chronicler ne sont pas supprimés avec les pages commerciales EasyServer. Les commandes et recherches avancées restent des exigences, sans restauration supposée.
+Le moteur d'historique doit être interne à Sanctuary Core et distribué dans SanctuaryCore.dll. L'installation finale ne doit pas nécessiter Chronicler.dll, MightyMooseCore.dll ni l'installation d'un deuxième mod. SQLite et ses bibliothèques natives peuvent être des composants techniques du même paquet d'installation.
 
-Le panneau /sanctuary chronicler contient un guide original FR/EN ; il ne lit pas SQLite et n’exécute aucune recherche. Conserver Chronicler installé pour ses véritables commandes. Aucun enregistrement ou résultat n’est simulé.
+La séparation entre historique de gameplay et journal administratif est une séparation de données et de responsabilités à l'intérieur du même produit, pas une instruction d'installer Chronicler séparément.
 
-Le modèle fourni expose RecordEvents, PerformanceCounterInterval, LogLevel et DatabaseName. La documentation en ligne et les notes divergent sur StorageDirectory : vérifier le schéma/configuration réels avant migration. Sous Linux, la bibliothèque native SQLite fournie doit être rapprochée du runtime et de l’ABI.
+L'intégralité des capacités compatibles de la référence reste requise : enregistrement réel, recherches avancées, filtres joueur/position/zone/période, toutes les familles d'événements, pagination, permissions, persistance, migration et validation Linux. Aucun simple journal générique ne peut être présenté comme un remplacement complet.
 
-Documentation officielle : https://github.com/MonzUn/MightyMooseDocs/tree/develop/chronicler ; guide Linux : https://forum.play.eco/thread/2217-guide-sqlite-chronicler-on-linux/ . Les droits de copie et l’API de l’adaptateur restent à établir.
+## État réel
+
+L'alpha 0.1.0 n'embarque aucun moteur d'historique : son panneau Chronicler est un guide. Elle ne remplit donc pas l'objectif autonome. La suppression de Chronicler externe explique la commande inconnue /chron signalée par l'utilisateur.
+
+Aucune nouvelle release ne doit être présentée comme suite autonome avant l'intégration effective et la vérification des capacités demandées. Le panneau en développement doit afficher l'absence du moteur, sans inviter à exécuter des commandes inexistantes.
+
+## Blocage de reprise intégrale du code
+
+Les archives fournies ne contiennent pas le code C# de Chronicler. La documentation publique est de la documentation, pas ses sources. Le dépôt MonzUn/Chronicler n'est pas accessible (404 lors de la vérification). Le profil professionnel public de l'auteur décrit explicitement ce projet Eco comme closed source.
+
+Sources :
+- https://se.linkedin.com/in/daniel-bengtsson-2ba49498
+- https://github.com/MonzUn/MightyMooseDocs/tree/develop/chronicler
+
+La reprise/recompilation du code original nécessite des sources utilisables et des droits de modification/fusion/redistribution. À défaut, une réimplémentation originale complète doit être construite et comparée à la matrice ; elle ne doit pas être présentée comme Chronicler réintégré sur la base de quelques commandes.
+
+## Référence technique
+
+Archive 1.12.0, dépendance déclarée MightyMooseCore 1.5.0. Les deux ZIP fournis sont identiques selon SHA-256. L'audit binaire a observé net10.0 et System.Data.SQLite 1.0.114.0. Les versions déclarées dans les notes ne prouvent pas la compatibilité avec toute bêta 14.3.
+
+Les historiques existants doivent être préservés. Ni schéma SQLite deviné, ni migration destructive, ni attribution rétroactive d'événements. Vérifier les divergences documentation/binaire sur StorageDirectory et l'ABI SQLite Linux avant migration.
